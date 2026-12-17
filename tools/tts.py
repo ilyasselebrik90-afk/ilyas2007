@@ -53,7 +53,7 @@ def connect(url: str):
                  "Is the Colab notebook still running? The gradio.live link changes every session.")
 
 
-def synth(client, text: str, voice: dict, ref: Path | None, retries: int = 3) -> str:
+def synth(client, text: str, voice: dict, ref: Path | None, seed: int | None = None, retries: int = 3) -> str:
     from gradio_client import handle_file
     args = [
         text,
@@ -62,7 +62,7 @@ def synth(client, text: str, voice: dict, ref: Path | None, retries: int = 3) ->
         float(voice.get("exaggeration", 0.5)),
         float(voice.get("cfg_weight", 0.5)),
         float(voice.get("temperature", 0.8)),
-        int(voice.get("seed", 0)),
+        int(voice.get("seed", 0)) if seed is None else seed,
     ]
     for attempt in range(1, retries + 1):
         try:
@@ -72,6 +72,15 @@ def synth(client, text: str, voice: dict, ref: Path | None, retries: int = 3) ->
                 sys.exit(f"TTS failed after {retries} tries: {e}")
             print(f"   retry {attempt} ({e})")
             time.sleep(3 * attempt)
+
+
+# Chatterbox sometimes keeps "talking" after the sentence: gibberish that whisper reads as random
+# words. Arabic narration runs ~12-15 chars/s, so a take far longer than the text explains is redone.
+SLOW_CPS = 13.0
+
+
+def too_long(text: str, seconds: float) -> bool:
+    return seconds > len(text) / SLOW_CPS * 1.6 + 1.0
 
 
 def main() -> None:
@@ -128,12 +137,30 @@ def main() -> None:
         client = connect(url)
         for i, (s, h, out) in enumerate(todo, 1):
             print(f"[{i}/{len(todo)}] {s['id']}: {s['narration'][:60]}...")
-            tmp = synth(client, s["narration"].strip(), voice, ref)
-            # Normalise format: 48 kHz mono 16-bit, trim leading/trailing silence
-            ffmpeg("-i", str(tmp), "-af",
-                   "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
-                   "silenceremove=start_periods=1:start_threshold=-50dB,areverse",
-                   "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(out))
+            text = s["narration"].strip()
+            base_seed = int(voice.get("seed", 0))
+            best = None  # (seconds, file)
+            for take in range(3):
+                seed = base_seed + take if base_seed else 0
+                tmp = synth(client, text, voice, ref, seed=seed)
+                # Normalise format: 48 kHz mono 16-bit, trim leading/trailing silence
+                cand = audio / f"_{s['id']}_take{take}.wav"
+                ffmpeg("-i", str(tmp), "-af",
+                       "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                       "silenceremove=start_periods=1:start_threshold=-50dB,areverse",
+                       "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(cand))
+                sec = duration(cand)
+                if best is None or sec < best[0]:
+                    best = (sec, cand)
+                if not too_long(text, sec):
+                    break
+                print(f"   take {take + 1}: {sec:.1f}s is too long for this text (Chatterbox kept talking), retrying")
+            else:
+                print(f"   ⚠ {s['id']}: every take ran long; kept the shortest ({best[0]:.1f}s). Listen to it, "
+                      "or split the sentence / change the seed in script.json.")
+            shutil.move(str(best[1]), out)
+            for f in audio.glob(f"_{s['id']}_take*.wav"):
+                f.unlink()
             cache[s["id"]] = h
             cache_file.write_text(json.dumps(cache, indent=2))
     elif not todo:

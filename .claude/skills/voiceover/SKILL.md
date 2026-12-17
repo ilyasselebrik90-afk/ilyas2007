@@ -29,6 +29,12 @@ Durations in `timeline.json` should be ≈ characters ÷ 14 s. A scene much long
 usually means the model rambled or repeated: regenerate it with `--only` (change `seed`
 in `voice` for a different take), or shorten the text.
 
+Seen in the first real test (Dec 2026, Multilingual, default voice): a question ending in `؟`
+came back 8.2 s instead of ~3.5 s, the sentence followed by gibberish. `tts.py` now catches
+this itself: a take longer than `chars ÷ 13 × 1.6 + 1 s` is redone with the next seed (up to
+3 takes, keeps the shortest) and prints a ⚠ if all ran long. The 2nd take was clean.
+Measured on CPU, no GPU: ~40 s per sentence; on a Colab T4 expect a few seconds.
+
 ## Voice settings (`script.json → voice`)
 | Setting | Default | Effect |
 |---|---|---|
