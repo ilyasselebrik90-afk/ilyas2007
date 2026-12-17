@@ -13,8 +13,10 @@ repo, so a fresh clone + `setup.sh` / `setup.ps1` restores it exactly.
 - `tools/` Python CLIs, run from the repo root with the `.venv` Python, each has `--help`:
   - research: `search.py`, `fetch_page.py`, `trends.py`, `viral_fetch.py` (yt-dlp), `analyze_video.py`,
     `channel_stats.py`, `screenshot.py`
-  - media: `stock_media.py`, `gen_image.py`, `gen_video.py`, `remove_bg.py`, `icons.py`, `audio_library.py`
-  - production: `new_project.py`, `tts.py`, `captions.py`, `build_video.py`, `mux.py`, `thumbnail.py`
+  - media: `stock_media.py` (Pexels, Pixabay, Openverse), `sfx_library.py` (our Pixabay SFX), `audio_library.py`,
+    `remove_bg.py`, `icons.py`, `blender3d.py` (3D text, Blender), `gen_image.py` / `gen_video.py` (AI, only on request)
+  - production: `new_project.py`, `tts.py`, `captions.py`, `build_video.py`, `storyboard.py`, `mux.py`, `thumbnail.py`
+  - references: `references.py` (our motion reference library in `references/`)
 - `colab/` GPU servers on Colab: `Chatterbox_Server.ipynb` (voice, `CHATTERBOX_URL`) and
   `Visuals_Server.ipynb` (FLUX images + Real-ESRGAN, or Wan 2.1 video; `VISUALS_URL`). Built from
   `server_app.py` / `visuals_app.py` by `build_notebook.py`: edit the .py, then rebuild.
@@ -22,10 +24,15 @@ repo, so a fresh clone + `setup.sh` / `setup.ps1` restores it exactly.
 - `projects/<date>-<slug>/` one folder per video. Committed: brief, research, script.json,
   timeline.json, captions, `video/index.html`. Ignored: `audio/`, renders, node_modules.
 - `voices/` reference voices for cloning (only voices we have the rights to).
+- `references/` inspiration sources (README) + our studied references (`library/`, `index.json`).
+- `library/sfx/` our sound-effects library (files local, `index.json` committed).
 - `templates/` fonts + the template for new type skills.
 - `.claude/skills/hyperframes*`, `media-use`: HyperFrames' own skills, vendored (docs/VENDORED.md).
 
 ## Conventions
+- We make motion graphics (HyperFrames + Blender for 3D), not AI-generated visuals: AI image/video
+  tools are used only when the user explicitly asks. Real photos/footage/SFX: Pexels, Pixabay.
+- Look first: storyboard sheet (`tools/storyboard.py`) approved before a full render.
 - Heavy models never run locally: TTS, AI images/video and upscaling run on Colab (links in `.env`,
   they change each session). Light tools (search, analysis, cutouts, screenshots) run on the PC.
 - Other people's videos are for analysis only: copy patterns, never footage, audio or scripts.

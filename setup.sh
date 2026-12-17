@@ -36,5 +36,6 @@ if [ "${1:-}" = "--update-skills" ]; then
   echo "Skills refreshed in .claude/skills: review with git diff, then commit."
 fi
 
+command -v blender >/dev/null || [ -d /Applications/Blender.app ] || echo "Optional: install Blender 4.2+ for 3D text (https://www.blender.org/download/)"
 echo "✅ Ready. Activate with: source .venv/bin/activate"
 echo "   Optional (word-level captions, background removal): .venv/bin/pip install -r requirements-optional.txt"

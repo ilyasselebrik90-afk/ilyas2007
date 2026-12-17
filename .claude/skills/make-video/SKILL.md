@@ -17,7 +17,8 @@ has its own skill with the details. Never skip the type skill: it holds what we 
 | 3 | Script | `video-script` | `script.json` (scenes) |
 | 4 | Voice-over | `voiceover` | `audio/voiceover.wav`, `timeline.json` |
 | 5 | Captions | `voiceover` (end) | `captions.json`, `captions.srt` |
-| 6a | Visuals | `visuals` (stock, AI images/video, cutouts, icons) | `assets/*` + `credits.json` |
+| 5b | Storyboard + approval | `storyboard` (+ `motion-references` for the look) | `storyboard.md`, `storyboard.png` |
+| 6a | Visuals | `visuals` (motion graphics, Pexels/Pixabay, cutouts, icons; AI only if asked), `blender-3d` for 3D type | `assets/*` + `credits.json` |
 | 6b | Sound | `sound-design` (music, SFX) | `assets/audio/*` |
 | 6c | Build + render | `render-video` + the type skill + `/hyperframes` | `video/index.html`, `video/renders/*.mp4` |
 | 6d | Thumbnail | `thumbnails` | `thumb_*.png` |
@@ -53,6 +54,7 @@ git add -A && git commit -m "video: <slug>" && git push
 captions and `video/index.html` are committed, so every video can be rebuilt.
 
 ## Rules
+- Motion graphics first: no AI-generated images or video unless the user asks for them.
 - Facts come from `research.md` with a source URL. No source, no claim.
 - Media you download is logged in `assets/credits.json`; credit it in the description.
 - Clone only voices the user has the rights to.

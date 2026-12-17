@@ -6,6 +6,17 @@ description: Music and sound effects for a video-factory video - find licensed t
 # Sound design
 
 ## Get audio
+**SFX from Pixabay (our main source):** pixabay.com/sound-effects has no API, so the user (or you
+in a browser) downloads the files, then:
+```bash
+python tools/sfx_library.py add <downloaded files> --category whoosh --url <pixabay page>
+python tools/sfx_library.py search "whoosh" --max 1.5
+python tools/sfx_library.py use whoosh/<file> --project <p>     # copies into assets/audio + credits
+```
+The library (`library/sfx/`) grows with every video; its index is committed, the files stay local.
+Music from Pixabay works the same way (put it in `library/music/` or the project's `assets/audio/`).
+
+Automated alternatives (no browser needed):
 ```bash
 python tools/audio_library.py search "lofi chill" --kind music --min 60 --max 240
 python tools/audio_library.py search "whoosh" --kind sfx --max 2                      # openverse, no key

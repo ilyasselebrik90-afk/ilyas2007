@@ -14,6 +14,7 @@ if ($missing.Count -gt 0) {
   Write-Host "Missing: $($missing -join ', ')"
   Write-Host "Install them with (then open a NEW PowerShell window):"
   Write-Host "  winget install Python.Python.3.12 OpenJS.NodeJS.LTS Gyan.FFmpeg Git.Git"
+  Write-Host "  (3D text, optional: winget install BlenderFoundation.Blender)"
   exit 1
 }
 $nodeOk = node -e "const [a,b]=process.versions.node.split('.').map(Number); process.exit(a>22||(a===22&&b>=19)?0:1)"
@@ -38,5 +39,6 @@ if ($UpdateSkills) {
   Write-Host "Skills refreshed in .claude\skills: review with git diff, then commit."
 }
 
+if (-not (Get-Command blender -ErrorAction SilentlyContinue) -and -not (Test-Path "$env:ProgramFiles\Blender Foundation")) { Write-Host "Optional: Blender for 3D text (winget install BlenderFoundation.Blender)" }
 Write-Host "Ready. Activate with: .venv\Scripts\activate"
 Write-Host "Optional (word-level captions, background removal): .venv\Scripts\pip install -r requirements-optional.txt"

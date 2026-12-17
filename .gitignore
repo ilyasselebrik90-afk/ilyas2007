@@ -18,3 +18,17 @@ research/viral/**/*.webm
 research/viral/**/*.mkv
 research/viral/**/*.m4a
 research/viral/**/*.part
+# Reference videos and our SFX/music files stay local (licenses); notes and indexes are committed
+references/library/**/*.mp4
+references/library/**/*.webm
+references/library/**/*.mkv
+references/library/**/*.mov
+references/library/**/*.m4a
+references/library/**/*.part
+library/**/*.mp3
+library/**/*.wav
+library/**/*.ogg
+library/**/*.m4a
+library/**/*.flac
+# Blender scratch
+*.blend1

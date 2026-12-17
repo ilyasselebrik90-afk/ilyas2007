@@ -3,10 +3,13 @@
 
 Sources:
   pexels    photos + videos, free API key in .env (PEXELS_API_KEY) — https://www.pexels.com/api/
+  pixabay   photos, illustrations, vectors + videos, free API key in .env (PIXABAY_API_KEY) — https://pixabay.com/api/docs/
   openverse photos only, no key (Creative Commons; check each license in credits.json)
 
 Examples:
   python tools/stock_media.py "desert sunset" --kind videos --orientation portrait --n 3 --out projects/x/assets
+  python tools/stock_media.py "Marrakech market" --source pixabay --kind videos --n 5 --out projects/x/assets
+  python tools/stock_media.py "old map" --source pixabay --type illustration --n 5 --out projects/x/assets
   python tools/stock_media.py "Marrakech market" --source openverse --n 5 --out projects/x/assets
 Every download is recorded in <out>/credits.json (source, author, license, page URL).
 """
@@ -57,6 +60,39 @@ def pexels(query, kind, orientation, n):
                    "alt": p.get("alt")}
 
 
+def pixabay(query, kind, orientation, n, image_type="photo"):
+    key = os.environ.get("PIXABAY_API_KEY")
+    if not key:
+        sys.exit("Set PIXABAY_API_KEY in .env (free at https://pixabay.com/api/docs/) or use another --source")
+    params = {"key": key, "q": query[:100], "per_page": max(3, min(n, 200)), "safesearch": "true"}
+    if kind == "videos":
+        data = get("https://pixabay.com/api/videos/", params=params).json()
+        for v in data.get("hits", [])[:n]:
+            vids = v.get("videos", {})
+            f = next((vids[k] for k in ("large", "medium", "small", "tiny") if vids.get(k, {}).get("url")), None)
+            if not f:
+                continue
+            w, h = f.get("width"), f.get("height")
+            if orientation == "portrait" and w and h and w > h:
+                continue  # Pixabay videos have no orientation filter
+            if orientation == "landscape" and w and h and h > w:
+                continue
+            yield {"id": f"pixabay-{v['id']}", "url": f["url"], "ext": "mp4", "author": v.get("user"),
+                   "page": v.get("pageURL"), "license": "Pixabay Content License", "width": w, "height": h,
+                   "duration": v.get("duration"), "tags": v.get("tags")}
+    else:
+        params["image_type"] = image_type
+        if orientation in ("portrait", "landscape"):
+            params["orientation"] = {"portrait": "vertical", "landscape": "horizontal"}[orientation]
+        data = get("https://pixabay.com/api/", params=params).json()
+        for p in data.get("hits", [])[:n]:
+            url = p.get("largeImageURL") or p.get("webformatURL")
+            ext = url.rsplit(".", 1)[-1].split("?")[0].lower() if url else "jpg"
+            yield {"id": f"pixabay-{p['id']}", "url": url, "ext": ext, "author": p.get("user"),
+                   "page": p.get("pageURL"), "license": "Pixabay Content License", "width": p.get("imageWidth"),
+                   "height": p.get("imageHeight"), "tags": p.get("tags")}
+
+
 def openverse(query, kind, orientation, n):
     if kind == "videos":
         sys.exit("Openverse has no videos; use --source pexels")
@@ -76,14 +112,19 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("query")
     ap.add_argument("--kind", choices=["photos", "videos"], default="photos")
-    ap.add_argument("--source", choices=["pexels", "openverse"], default="pexels")
+    ap.add_argument("--source", choices=["pexels", "pixabay", "openverse"], default="pexels")
+    ap.add_argument("--type", default="photo", choices=["photo", "illustration", "vector", "all"],
+                    help="pixabay images only")
     ap.add_argument("--orientation", choices=["portrait", "landscape", "square"])
     ap.add_argument("--n", type=int, default=5)
     ap.add_argument("--out", help="download into this folder (otherwise only lists)")
     a = ap.parse_args()
     load_env()
 
-    items = list((pexels if a.source == "pexels" else openverse)(a.query, a.kind, a.orientation, a.n))
+    if a.source == "pixabay":
+        items = list(pixabay(a.query, a.kind, a.orientation, a.n, a.type))
+    else:
+        items = list((pexels if a.source == "pexels" else openverse)(a.query, a.kind, a.orientation, a.n))
     if not items:
         print("No results.")
         return
