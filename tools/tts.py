@@ -13,6 +13,8 @@ Options:
   --only s03,s05   regenerate just these scenes
   --force          ignore the cache
   --dry-run        only rebuild voiceover.wav + timeline.json from existing scene files
+  --estimate       no server: silent placeholder audio timed at ~14 Arabic chars/s, so the video can
+                   be built and storyboarded before the real voice exists (re-run without it later)
 """
 from __future__ import annotations
 
@@ -79,6 +81,8 @@ def main() -> None:
     ap.add_argument("--only", help="comma-separated scene ids to regenerate")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--estimate", action="store_true", help="silent placeholder timing, no server needed")
+    ap.add_argument("--cps", type=float, default=14.0, help="--estimate: characters per second")
     a = ap.parse_args()
     load_env()
 
@@ -109,7 +113,15 @@ def main() -> None:
         if (only and s["id"] in only) or (not only and stale):
             todo.append((s, h, out))
 
-    if todo and not a.dry_run:
+    if a.estimate:
+        for s in scenes:
+            out = audio / f"{s['id']}.wav"
+            dur = max(len(s["narration"].strip()) / a.cps, 0.6)
+            ffmpeg("-f", "lavfi", "-i", f"anullsrc=r={SR}:cl=mono", "-t", f"{dur:.3f}", "-c:a", "pcm_s16le", str(out))
+            cache[s["id"]] = "estimate"  # never matches a real hash: the real voice replaces it
+        cache_file.write_text(json.dumps(cache, indent=2))
+        print(f"Placeholder (silent) timing for {len(scenes)} scenes at {a.cps} chars/s.")
+    elif todo and not a.dry_run:
         url = a.url or os.environ.get("CHATTERBOX_URL")
         if not url:
             sys.exit("No server link. Run colab/Chatterbox_Server.ipynb and set CHATTERBOX_URL in .env or pass --url.")
@@ -164,11 +176,14 @@ def main() -> None:
     lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in parts), encoding="utf-8")
     raw = audio / "_voiceover_raw.wav"
     ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c:a", "pcm_s16le", str(raw))
-    ffmpeg("-i", str(raw), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", str(SR), "-ac", "1",
-           "-c:a", "pcm_s16le", str(audio / "voiceover.wav"))
+    if a.estimate:
+        shutil.copy(raw, audio / "voiceover.wav")
+    else:
+        ffmpeg("-i", str(raw), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", str(SR), "-ac", "1",
+               "-c:a", "pcm_s16le", str(audio / "voiceover.wav"))
     raw.unlink(missing_ok=True)
     total = round(duration(audio / "voiceover.wav"), 3)
-    write_json(d / "timeline.json", {"total": total, "width": script.get("width"), "height": script.get("height"),
+    write_json(d / "timeline.json", {"total": total, "placeholder_voice": bool(a.estimate), "width": script.get("width"), "height": script.get("height"),
                                      "voiceover": "audio/voiceover.wav", "scenes": timeline})
     print(f"voiceover.wav: {total:.1f}s, {len(timeline)} scenes → timeline.json")
 

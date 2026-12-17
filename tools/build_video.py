@@ -99,7 +99,14 @@ def main() -> None:
 
     index = v / "index.html"
     if index.exists() and not a.force:
-        print(f"Kept your {index.relative_to(ROOT)} (use --force to regenerate). Assets refreshed.")
+        # keep the hand-styled composition, but follow the new total length (voice re-generated)
+        import re
+        page = index.read_text(encoding="utf-8")
+        for el in ("data-composition-id=\"main\"", "id=\"voiceover\"", "id=\"music\""):
+            page = re.sub(rf'(<[^>]*{el}[^>]*data-duration=")[\d.]+(")', rf"\g<1>{total:.3f}\g<2>", page)
+        index.write_text(page, encoding="utf-8")
+        print(f"Kept your {index.relative_to(ROOT)} (use --force to regenerate). Assets, timeline.js and "
+              f"total length ({total:.1f}s) refreshed.")
         return
 
     scenes_html, anim = [], []
