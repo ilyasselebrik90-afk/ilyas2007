@@ -1,0 +1,2 @@
+# Word-level captions from the voiceover (runs on CPU, ~1-2 GB with the "small" model)
+faster-whisper>=1.0

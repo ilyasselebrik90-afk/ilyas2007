@@ -1,0 +1,14 @@
+# Heavy / generated files: rebuilt from the scripts in each project
+projects/*/audio/
+projects/*/renders/
+projects/*/video/renders/
+projects/*/video/node_modules/
+projects/*/assets/cache/
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+Thumbs.db
+projects/*/video/.hyperframes/
