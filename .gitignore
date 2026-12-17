@@ -12,3 +12,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 projects/*/video/.hyperframes/
+# Downloaded videos for analysis: keep the reports, not the files
+research/viral/**/*.mp4
+research/viral/**/*.webm
+research/viral/**/*.mkv
+research/viral/**/*.m4a
+research/viral/**/*.part

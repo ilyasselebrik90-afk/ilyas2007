@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Rebuild colab/Chatterbox_Server.ipynb from colab/server_app.py (run after editing server_app.py)."""
+"""Rebuild the Colab notebooks from their .py sources (run after editing server_app.py or visuals_app.py):
+colab/Chatterbox_Server.ipynb  <- server_app.py
+colab/Visuals_Server.ipynb     <- visuals_app.py
+"""
 import json
 from pathlib import Path
 
@@ -66,3 +69,43 @@ nb = {"cells": cells, "metadata": {"accelerator": "GPU", "colab": {"provenance":
       "nbformat": 4, "nbformat_minor": 0}
 (HERE / "Chatterbox_Server.ipynb").write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 print("wrote colab/Chatterbox_Server.ipynb")
+
+visuals = (HERE / "visuals_app.py").read_text(encoding="utf-8")
+vcells = [
+    md("""
+# 🖼️ Visuals server (video-factory): AI images, upscaling, AI video clips
+
+Runs open models on Colab's free GPU and gives your PC a link for `tools/gen_image.py` and `tools/gen_video.py`.
+
+| Mode | Model | License | Speed on a free T4 (rough) |
+|---|---|---|---|
+| **Images** | FLUX.1-schnell (4-bit) + Real-ESRGAN x4 upscaler | Apache-2.0 / BSD-3 | tens of seconds per 1024px image |
+| **Video** | Wan 2.1 text-to-video 1.3B + upscaler | Apache-2.0 | several minutes per 3 s clip at 832x480 |
+
+1. **Runtime → Change runtime type → T4 GPU** (Video mode: a better GPU helps a lot).
+2. Run **Step 1**, then **Step 2** with the mode you need (one at a time: the GPU can't hold both).
+3. Copy the printed `VISUALS_URL=...` line into the repo's `.env`. Keep the tab open.
+
+First run downloads the model (FLUX ≈ 25 GB, Wan ≈ 15 GB): it takes a while.
+"""),
+    code("""
+# @title Step 1: Install
+!pip install -q -U diffusers transformers accelerate bitsandbytes spandrel sentencepiece protobuf ftfy gradio
+print("Installed. Run Step 2.")
+"""),
+    code("""
+# @title Step 2: Load the models and start the server
+MODE = "Images"  # @param ["Images", "Video"]
+SHARE = True
+
+""" + visuals),
+    md("""
+### Tips
+- Images: describe subject, setting, light, camera and style; no text in images (we add text in HyperFrames).
+- Video: one simple motion per clip ("slow drone shot over…"), 3 s clips, then upscale or use as background.
+- Out of memory: Runtime → Restart session, run Step 2 again; lower width/height or frames.
+"""),
+]
+nb["cells"] = vcells
+(HERE / "Visuals_Server.ipynb").write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+print("wrote colab/Visuals_Server.ipynb")

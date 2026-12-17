@@ -8,12 +8,23 @@
 
 | المرحلة | الأداة | فين خدامة |
 |---|---|---|
-| البحث فالويب | [ddgs](https://github.com/deedy5/ddgs) (DuckDuckGo, Bing, Brave… بلا API key) + [trafilatura](https://github.com/adbar/trafilatura) | البيسي |
-| الصور والفيديوهات | Pexels API (فابور) + Openverse (بلا key) | البيسي |
+| الترندات | Google Trends ([trendspy](https://github.com/sdil87/trendspy))، Google News RSS، Reddit | البيسي |
+| تحليل الفيديوهات الفيرال | [yt-dlp](https://github.com/yt-dlp/yt-dlp)، [PySceneDetect](https://github.com/Breakthrough/PySceneDetect)، faster-whisper، contact sheets | البيسي |
+| البحث فالويب | [ddgs](https://github.com/deedy5/ddgs) (بلا API key) + [trafilatura](https://github.com/adbar/trafilatura) | البيسي |
+| Screenshots و scroll ديال المواقع | [Playwright](https://github.com/microsoft/playwright-python) + Chromium | البيسي |
+| الصور والفيديوهات (stock) | Pexels API (فابور) + Openverse | البيسي |
+| صور بالذكاء الاصطناعي | [FLUX.1-schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) (Apache-2.0)، ولا Pollinations | **Colab** / الويب |
+| فيديو بالذكاء الاصطناعي | [Wan 2.1](https://github.com/Wan-Video/Wan2.1) T2V 1.3B (Apache-2.0) | **Colab** |
+| تكبير الصور | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) | **Colab** |
+| حيدان الخلفية | [rembg](https://github.com/danielgatis/rembg) | البيسي |
+| الأيقونات | [Iconify](https://iconify.design) (+200,000 أيقونة) | البيسي |
+| الموسيقى و SFX | Openverse (CC) + [Freesound](https://freesound.org) | البيسي |
 | السكريبت | Claude Code + skill `video-script` | البيسي |
-| الفويس أوفر | [Chatterbox](https://github.com/resemble-ai/chatterbox) Multilingual (العربية + 22 لغة، voice cloning) | **Google Colab** (GPU فابور) |
-| الكابشنز | من السكريبت، ولا [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | البيسي |
+| الفويس أوفر | [Chatterbox](https://github.com/resemble-ai/chatterbox) Multilingual (العربية + 22 لغة، voice cloning) | **Colab** |
+| الكابشنز | من السكريبت، ولا faster-whisper | البيسي |
 | المونتاج والـ render | [HyperFrames](https://github.com/heygen-com/hyperframes) (HTML/GSAP → MP4، Apache-2.0) + FFmpeg | البيسي |
+| Thumbnails | HTML + Playwright بالفونتات العربية | البيسي |
+| إحصائيات القناة | yt-dlp (بلا key) | البيسي |
 
 ## Setup (مرة وحدة)
 
@@ -40,7 +51,10 @@ Mac / Linux:
 bash setup.sh
 ```
 
-**3. (اختياري) Pexels:** خود key فابور من https://www.pexels.com/api/ وحطو فـ `.env` → `PEXELS_API_KEY=`.
+**3. Keys فابور (اختياري) فـ `.env`:**
+- `PEXELS_API_KEY`: https://www.pexels.com/api/ (الـ B-roll، مهم)
+- `FREESOUND_API_KEY`: https://freesound.org/apiv2/apply (المؤثرات الصوتية)
+- `POLLINATIONS_TOKEN`: https://pollinations.ai (صور AI بلا تسناية)
 
 ## كيفاش نصاوبو فيديو
 
@@ -49,6 +63,11 @@ bash setup.sh
 - Runtime → Change runtime type → **T4 GPU**
 - شغل Step 1 (كيعاود يبدا بوحدو)، من بعد Step 2
 - كوبي السطر `CHATTERBOX_URL=https://….gradio.live` وحطو فـ `.env`
+
+**(اختياري) الصور والفيديو بالذكاء الاصطناعي فـ Colab:**
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ilyasselebrik90-afk/ilyas2007/blob/main/colab/Visuals_Server.ipynb)
+- MODE = **Images** (FLUX + تكبير) ولا **Video** (Wan)، وحدة فوحدة
+- كوبي `VISUALS_URL=…` لـ `.env`. بلا بيه، الصور كتجي من Pollinations
 
 **2. حل Claude Code فالفولدر وطلب الفيديو:**
 ```bash
@@ -66,6 +85,24 @@ python tools/build_video.py saving-tips
 cd projects/*saving-tips/video && npx hyperframes check && npx hyperframes render
 ```
 
+## الـ Skills
+
+| Skill | آش كتدير |
+|---|---|
+| `make-video` | الورك فلو كامل من الفكرة حتى الـ MP4 |
+| `find-trends` | المواضيع لي طالعة دابا فالنيش ديالك، مرتبة بالأدلة |
+| `analyze-viral` | كتنزل الفيديوهات الفيرال وكتحللهم (hook، إيقاع، ستروكتور، ستايل) وكتحول الدروس لـ skill |
+| `channel-analytics` | شنو نجح وشنو لا فالقناة ديالك ولا ديال المنافسين |
+| `web-research` | البحث والمصادر |
+| `screen-capture` | screenshots و scroll ديال المواقع والأخبار الحقيقية |
+| `video-script` | السكريبت مشهد بمشهد (قواعد العربية لـ Chatterbox) |
+| `voiceover` | الصوت فـ Colab + timeline + كابشنز |
+| `visuals` | stock، صور وفيديو AI، تكبير، cutouts، أيقونات |
+| `sound-design` | موسيقى و SFX مع الليسانس |
+| `render-video` | HyperFrames: البناء، الستايل، check، render |
+| `thumbnails` | Thumbnails و covers بالعربية |
+| `new-video-type` | نوع جديد ديال الفيديو، ولا تحديث نوع بالدروس |
+
 ## الأنواع ديال الفيديوهات = Skills
 
 كل نوع ديال الفيديو عندو skill فـ `.claude/skills/type-<name>/` فيها: الفورما، الطول، الستروكتور، إعدادات الصوت، الستايل، والدروس لي تعلمنا. هي المرجع ديالنا لكل فيديو جاي.
@@ -78,15 +115,17 @@ cd projects/*saving-tips/video && npx hyperframes check && npx hyperframes rende
 
 ```
 .claude/skills/   الورك فلو (make-video, web-research, video-script, voiceover, render-video, new-video-type, type-*) + skills ديال HyperFrames
-tools/            السكريبتات (search, fetch_page, stock_media, new_project, tts, captions, build_video, mux)
-colab/            Chatterbox_Server.ipynb (server للـ tts.py) + Chatterbox_Manual.ipynb (بيديك)
+tools/            السكريبتات (بحث، ترندات، تحليل، ميديا، صوت، render، thumbnails…)، كل وحدة عندها --help
+colab/            Chatterbox_Server.ipynb (الصوت) + Visuals_Server.ipynb (صور/فيديو AI) + Chatterbox_Manual.ipynb
+research/         ملاحظات النيش، الترندات، التحاليل (الفيديوهات المنزلة ما كتطلعش لـ GitHub)
 projects/         فولدر لكل فيديو
 voices/           الأصوات لي كنكلونيو (غير لي عندنا الحق فيهم)
 templates/        الفونتات العربية (Cairo, Tajawal) + template ديال نوع جديد
 ```
 
 ## ملاحظات
-- **الصوت ما كيتخدمش فالبيسي**: كيتخدم فـ Colab. اللينك ديال `gradio.live` كيتبدل كل مرة كتعاود تشغل Colab.
+- **الموديلات التقال ما كيتخدموش فالبيسي** (الصوت، صور وفيديو AI، التكبير): كيتخدمو فـ Colab. اللينك ديال `gradio.live` كيتبدل كل مرة كتعاود تشغل Colab.
+- الفيديوهات ديال الناس غير للتحليل: كناخدو الأفكار والإيقاع، ماشي اللقطات ولا الصوت.
 - Colab الفابور كيطفى إلا بقى مدة بلا خدمة: عاود شغل Step 2 وبدل اللينك فـ `.env`.
 - Chatterbox كيزيد watermark ما كيتسمعش (Perth) فالصوت.
 - استعمل غير الأصوات لي عندك الحق فيهم، وذكر مصدر الصور/الفيديوهات (`assets/credits.json`).

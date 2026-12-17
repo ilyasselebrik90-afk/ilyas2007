@@ -10,14 +10,18 @@ has its own skill with the details. Never skip the type skill: it holds what we 
 
 | # | Stage | Skill | Output in the project folder |
 |---|-------|-------|------------------------------|
+| – | Ideas (optional) | `find-trends`, `analyze-viral`, `channel-analytics` | `research/ideas-*.md`, breakdowns |
 | 0 | Pick the type | `type-<name>` (list: `ls .claude/skills \| grep type-`) | - |
 | 1 | Start the project | this file | `brief.md`, `script.json`, `research.md` |
-| 2 | Research | `web-research` | `research.md`, `research/sources/*.md` |
+| 2 | Research | `web-research` (+ `screen-capture` for proof shots) | `research.md`, `research/sources/*.md` |
 | 3 | Script | `video-script` | `script.json` (scenes) |
 | 4 | Voice-over | `voiceover` | `audio/voiceover.wav`, `timeline.json` |
 | 5 | Captions | `voiceover` (end) | `captions.json`, `captions.srt` |
-| 6 | Visuals + render | `render-video` + the type skill + `/hyperframes` | `video/index.html`, `video/renders/*.mp4` |
-| 7 | Learn | `new-video-type` (update) | the type skill, improved |
+| 6a | Visuals | `visuals` (stock, AI images/video, cutouts, icons) | `assets/*` + `credits.json` |
+| 6b | Sound | `sound-design` (music, SFX) | `assets/audio/*` |
+| 6c | Build + render | `render-video` + the type skill + `/hyperframes` | `video/index.html`, `video/renders/*.mp4` |
+| 6d | Thumbnail | `thumbnails` | `thumb_*.png` |
+| 7 | Learn | `new-video-type` (update); every ~10 videos `channel-analytics` | the type skill, improved |
 
 ## 0. Pick the type
 Match the request to a `type-*` skill and read it **first**: it sets format, length, tone,

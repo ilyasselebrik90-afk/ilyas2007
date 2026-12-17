@@ -23,6 +23,8 @@ if (-not (Test-Path .venv)) { python -m venv .venv }
 & .venv\Scripts\python.exe -m pip install -q --upgrade pip
 & .venv\Scripts\python.exe -m pip install -q -r requirements.txt
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+Write-Host "Installing Chromium for screenshots/thumbnails (once)..."
+& .venv\Scripts\python.exe -m playwright install chromium
 
 Write-Host "Warming up HyperFrames $HF_VERSION (downloads it once)..."
 npx --yes "hyperframes@$HF_VERSION" --version | Out-Null
@@ -37,4 +39,4 @@ if ($UpdateSkills) {
 }
 
 Write-Host "Ready. Activate with: .venv\Scripts\activate"
-Write-Host "Optional word-level captions: .venv\Scripts\pip install -r requirements-optional.txt"
+Write-Host "Optional (word-level captions, background removal): .venv\Scripts\pip install -r requirements-optional.txt"

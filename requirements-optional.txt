@@ -1,2 +1,5 @@
 # Word-level captions from the voiceover (runs on CPU, ~1-2 GB with the "small" model)
 faster-whisper>=1.0
+# Background removal for cutouts (CPU)
+rembg>=2.0.60
+onnxruntime>=1.17

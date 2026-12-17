@@ -6,3 +6,15 @@ trafilatura>=2.0
 gradio_client>=1.3
 # HTTP for stock media downloads
 requests>=2.31
+# Download + metadata of videos to study (YouTube, TikTok, Instagram…). Update often: pip install -U yt-dlp
+yt-dlp>=2026.1.1
+# Shot/cut detection for video analysis
+scenedetect>=0.6.6
+opencv-python-headless>=4.9
+# Contact sheets, thumbnails
+pillow>=10.0
+# Screenshots, scroll captures, thumbnails (then: python -m playwright install chromium)
+playwright>=1.48
+# Google Trends (unofficial) and RSS news
+trendspy>=0.1.6
+feedparser>=6.0

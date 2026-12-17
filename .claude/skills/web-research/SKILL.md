@@ -25,5 +25,9 @@ the fallback that always works locally.
    Prefer video clips for B-roll; 3–5 s per clip is plenty. Everything lands in
    `assets/` with `credits.json`.
 
+## Related skills
+Trending topics → `find-trends`. How top videos on the topic are made → `analyze-viral`.
+Real pages on screen → `screen-capture`. All visual sources → `visuals`.
+
 ## Rate limits
 `search.py` fails when every engine rate-limits: wait ~1 min, retry with other wording.

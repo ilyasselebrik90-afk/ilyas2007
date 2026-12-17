@@ -22,6 +22,8 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number); if (a<22||(a=
 .venv/bin/pip install -q --upgrade pip
 .venv/bin/pip install -q -r requirements.txt
 [ -f .env ] || cp .env.example .env
+echo "Installing Chromium for screenshots/thumbnails (once)..."
+.venv/bin/python -m playwright install chromium
 
 echo "Warming up HyperFrames $HF_VERSION (downloads it once)..."
 npx --yes "hyperframes@$HF_VERSION" --version >/dev/null
@@ -35,4 +37,4 @@ if [ "${1:-}" = "--update-skills" ]; then
 fi
 
 echo "✅ Ready. Activate with: source .venv/bin/activate"
-echo "   Optional word-level captions: .venv/bin/pip install -r requirements-optional.txt"
+echo "   Optional (word-level captions, background removal): .venv/bin/pip install -r requirements-optional.txt"
