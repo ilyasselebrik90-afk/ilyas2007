@@ -2,7 +2,8 @@
 
 Our video production workflow: idea → research → script → Arabic voice-over (Chatterbox on
 Google Colab) → HyperFrames render → MP4. Everything that defines the workflow lives in this
-repo, so a fresh clone + `setup.sh` / `setup.ps1` restores it exactly.
+repo, so `install.ps1` / `install.sh` (one command: programs + clone + setup) or a fresh clone +
+`setup.sh` / `setup.ps1` restores it exactly.
 
 ## Start here
 - Any video request → skill **`make-video`** (it routes to the others).

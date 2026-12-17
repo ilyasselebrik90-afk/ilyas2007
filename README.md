@@ -34,28 +34,24 @@
 
 ## Setup (مرة وحدة)
 
-**1. ثبت الأدوات:** Python 3.10+، Node.js 22.19+، FFmpeg، Git، و Blender 4.2+ (للـ 3D).
-
-Windows:
+**Windows، بكوموند وحدة:** حل PowerShell ولصق هادي. كتثبت Git، Python، Node، FFmpeg و Blender، كتجيب الريبو لـ `video-factory` فالـ home ديالك، وكتشغل `setup.ps1`. عاود شغلها فأي وقت باش تدير update.
 ```powershell
-winget install Python.Python.3.12 OpenJS.NodeJS.LTS Gyan.FFmpeg Git.Git BlenderFoundation.Blender
+irm https://raw.githubusercontent.com/ilyasselebrik90-afk/ilyas2007/main/install.ps1 | iex
 ```
 
-**2. جيب الريبو وشغل setup:**
+**Mac / Linux:**
 ```bash
-git clone https://github.com/ilyasselebrik90-afk/ilyas2007.git video-factory
+curl -fsSL https://raw.githubusercontent.com/ilyasselebrik90-afk/ilyas2007/main/install.sh | bash
 ```
-```bash
-cd video-factory
-```
-Windows:
-```powershell
-powershell -ExecutionPolicy Bypass -File setup.ps1
-```
-Mac / Linux:
-```bash
-bash setup.sh
-```
+
+<details><summary>بيدك، خطوة بخطوة</summary>
+
+1. ثبت Python 3.10+، Node.js 22.19+، FFmpeg، Git، و Blender 4.2+:
+   `winget install Python.Python.3.12 OpenJS.NodeJS.LTS Gyan.FFmpeg Git.Git BlenderFoundation.Blender`
+2. `git clone https://github.com/ilyasselebrik90-afk/ilyas2007.git video-factory` ومن بعد `cd video-factory`
+3. Windows: `powershell -ExecutionPolicy Bypass -File setup.ps1` / Mac-Linux: `bash setup.sh`
+
+</details>
 
 **3. Keys فابور (اختياري) فـ `.env`:**
 - `PEXELS_API_KEY`: https://www.pexels.com/api/ (الـ B-roll، مهم)
