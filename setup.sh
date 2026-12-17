@@ -23,7 +23,7 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number); if (a<22||(a=
 .venv/bin/pip install -q -r requirements.txt
 [ -f .env ] || cp .env.example .env
 echo "Installing Chromium for screenshots/thumbnails (once)..."
-.venv/bin/python -m playwright install chromium
+.venv/bin/python -m playwright install chromium || echo "⚠ Chromium download failed: screenshots/thumbnails need it, run setup again later"
 
 echo "Warming up HyperFrames $HF_VERSION (downloads it once)..."
 npx --yes "hyperframes@$HF_VERSION" --version >/dev/null

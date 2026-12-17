@@ -26,6 +26,7 @@ if (-not (Test-Path .venv)) { python -m venv .venv }
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 Write-Host "Installing Chromium for screenshots/thumbnails (once)..."
 & .venv\Scripts\python.exe -m playwright install chromium
+if ($LASTEXITCODE -ne 0) { Write-Host "Chromium download failed: screenshots/thumbnails need it, run setup again later" }
 
 Write-Host "Warming up HyperFrames $HF_VERSION (downloads it once)..."
 npx --yes "hyperframes@$HF_VERSION" --version | Out-Null
