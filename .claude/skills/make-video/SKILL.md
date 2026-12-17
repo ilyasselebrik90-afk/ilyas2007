@@ -14,7 +14,7 @@ has its own skill with the details. Never skip the type skill: it holds what we 
 | 0 | Pick the type | `type-<name>` (list: `ls .claude/skills \| grep type-`) | - |
 | 1 | Start the project | this file | `brief.md`, `script.json`, `research.md` |
 | 2 | Research | `web-research` (+ `screen-capture` for proof shots) | `research.md`, `research/sources/*.md` |
-| 3 | Script | `video-script` | `script.json` (scenes) |
+| 3 | Script (فصحى) + tashkeel | `video-script`, `tools/tashkeel.py` | `script.json` (scenes, `tts_text`), `tashkeel.md` |
 | 4 | Voice-over | `voiceover` | `audio/voiceover.wav`, `timeline.json` |
 | 5 | Captions | `voiceover` (end) | `captions.json`, `captions.srt` |
 | 5b | Storyboard + approval | `storyboard` (+ `motion-references` for the look) | `storyboard.md`, `storyboard.png` |
@@ -38,7 +38,7 @@ length, call to action). Use `.venv` if present (`source .venv/bin/activate`, Wi
 
 ## 2–5
 Follow `web-research`, `video-script`, `voiceover`. **Stop after the script** and show the
-user the scene list (narration + on-screen text) for approval before spending Colab time,
+user the scene list (vocalized `tts_text` + on-screen text) for approval before spending Colab time,
 unless they said to go straight through.
 
 ## 6. Render

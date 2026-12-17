@@ -39,11 +39,26 @@ Measured on CPU, no GPU: ~40 s per sentence; on a Colab T4 expect a few seconds.
 | Setting | Default | Effect |
 |---|---|---|
 | `language_id` | `ar` | must match the narration language |
-| `reference` | `voices/default.wav` | ~10 s clean clip of the voice to clone; missing = Chatterbox's default voice |
-| `exaggeration` | 0.5 | 0.3 calm/documentary · 0.7+ energetic/dramatic |
-| `cfg_weight` | 0.5 | lower (0.3) = slower, more deliberate; set ~0 if the reference voice has a strong accent different from the text language |
+| `reference` | `voices/narrator_deep.wav` | ~10 s clean clip of the voice to clone; missing = Chatterbox's default voice |
+| `exaggeration` | 0.5 | 0.35 calm · 0.5 narrator · 0.7+ dramatic |
+| `cfg_weight` | 0.5 | **keep 0.5.** At 0.3 Chatterbox stops mid-phrase for 1–3 s at random (tested). Slow the voice with `tempo` instead |
 | `temperature` | 0.8 | lower = more stable, higher = more varied |
 | `seed` | 42 | same seed + text = same take; change it to get another take |
+| `comma_pause` / `sentence_pause` | 0.35 / 0.7 s | silence after `،` and after `.` `؟` `!` inside a scene |
+| `tempo` | 1.0 | 0.92 = slower, calmer narrator (pitch unchanged) |
+| `pitch_semitones` | 0 | −1.5 = a little deeper (formants kept, stays natural) |
+
+**Preset "deep narrator"** (emotional, reflective, documentary): `narrator_deep.wav`,
+exaggeration 0.5, cfg 0.5, tempo 0.92, pitch −1.5, pauses 0.35 / 0.7. Tested Dec 2026 against a
+deep Arabic narrator reference: pitch 132 → 100 Hz, phrasing in 2–3 s breaths with ~0.6 s
+pauses (reference: 84 Hz, ~0.5 s pauses), clearer words than before (whisper confidence −0.29 → −0.26).
+Still higher and a bit less warm than a real deep voice: a recorded reference voice
+(see `voices/README.md`) is the next big step.
+
+## Pronunciation
+`tts.py` speaks `tts_text` (vocalized, from `tools/tashkeel.py`, reviewed) when a scene has it,
+else `narration`. Each phrase is a separate take, so a bad word costs one phrase to redo.
+Inside a phrase, pauses longer than 0.4 s are cut to 0.3 s.
 
 ## 4. Captions
 ```bash

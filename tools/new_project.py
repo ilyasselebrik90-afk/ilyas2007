@@ -25,7 +25,7 @@ def main() -> None:
     ap.add_argument("--type", default="short-explainer", help="video type = skill folder .claude/skills/type-<type>")
     ap.add_argument("--format", choices=FORMATS, default="portrait")
     ap.add_argument("--lang", default="ar", help="Chatterbox language id: ar, en, fr, es, ... (default ar)")
-    ap.add_argument("--voice", default="voices/default.wav", help="reference voice to clone (optional file)")
+    ap.add_argument("--voice", default="voices/narrator_deep.wav", help="reference voice to clone (optional file)")
     a = ap.parse_args()
 
     slug = re.sub(r"[^a-z0-9]+", "-", a.slug.lower()).strip("-")
@@ -70,12 +70,17 @@ def main() -> None:
             "cfg_weight": 0.5,
             "temperature": 0.8,
             "seed": 42,
+            "comma_pause": 0.35,
+            "sentence_pause": 0.7,
+            "tempo": 1.0,
+            "pitch_semitones": 0.0,
         },
         "music": {"file": "", "volume": 0.12},
         "scenes": [
             {
                 "id": "s01",
                 "narration": "",
+                "tts_text": "",
                 "on_screen_text": "",
                 "visual": "",
                 "media": [],

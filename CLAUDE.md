@@ -16,7 +16,7 @@ repo, so `install.ps1` / `install.sh` (one command: programs + clone + setup) or
     `channel_stats.py`, `screenshot.py`
   - media: `stock_media.py` (Pexels, Pixabay, Openverse), `sfx_library.py` (our Pixabay SFX), `audio_library.py`,
     `remove_bg.py`, `icons.py`, `blender3d.py` (3D text, Blender), `gen_image.py` / `gen_video.py` (AI, only on request)
-  - production: `new_project.py`, `tts.py`, `captions.py`, `build_video.py`, `storyboard.py`, `mux.py`, `thumbnail.py`
+  - production: `new_project.py`, `tashkeel.py`, `tts.py`, `captions.py`, `build_video.py`, `storyboard.py`, `mux.py`, `thumbnail.py`
   - references: `references.py` (our motion reference library in `references/`)
 - `colab/` GPU servers on Colab: `Chatterbox_Server.ipynb` (voice, `CHATTERBOX_URL`) and
   `Visuals_Server.ipynb` (FLUX images + Real-ESRGAN, or Wan 2.1 video; `VISUALS_URL`). Built from
@@ -31,6 +31,9 @@ repo, so `install.ps1` / `install.sh` (one command: programs + clone + setup) or
 - `.claude/skills/hyperframes*`, `media-use`: HyperFrames' own skills, vendored (docs/VENDORED.md).
 
 ## Conventions
+- Language: **العربية الفصحى** (Modern Standard Arabic) in every script, on-screen text and caption,
+  never Moroccan Darija. Every narration gets tashkeel (`tools/tashkeel.py`, then reviewed word by
+  word) and the user approves the vocalized script before any voice is generated.
 - We make motion graphics (HyperFrames + Blender for 3D), not AI-generated visuals: AI image/video
   tools are used only when the user explicitly asks. Real photos/footage/SFX: Pexels, Pixabay.
 - Look first: storyboard sheet (`tools/storyboard.py`) approved before a full render.

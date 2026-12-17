@@ -30,7 +30,7 @@ description: Video type - kinetic typography, the words ARE the visuals - bold a
 - Sound: music with a clear beat (`npx hyperframes beats`), SFX on emphasis words (pop, impact, whoosh).
 
 ## Voice
-`exaggeration` 0.6, `cfg_weight` 0.4 (punchy), `pause_after` 0.15–0.3; longer pause before the takeaway.
+`exaggeration` 0.6, `cfg_weight` 0.5 (below 0.5 Chatterbox pauses at random), `tempo` 1.0, `pause_after` 0.15–0.3; longer pause before the takeaway.
 
 ## Checklist
 - [ ] Every word appears within ±0.1 s of being spoken

@@ -23,6 +23,7 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Node $(node -v) is too old: HyperFrames n
 if (-not (Test-Path .venv)) { python -m venv .venv }
 & .venv\Scripts\python.exe -m pip install -q --upgrade pip
 & .venv\Scripts\python.exe -m pip install -q -r requirements.txt
+& .venv\Scripts\python.exe -m pip install -q --no-deps catt-tashkeel   # Arabic tashkeel (its deps pin a GPU runtime we don't need)
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 Write-Host "Installing Chromium for screenshots/thumbnails (once)..."
 & .venv\Scripts\python.exe -m playwright install chromium

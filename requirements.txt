@@ -21,3 +21,5 @@ feedparser>=6.0
 # Real Arabic shaping + glyph outlines for 3D text in Blender (tools/blender3d.py)
 uharfbuzz>=0.40
 fonttools>=4.50
+onnxruntime
+tqdm

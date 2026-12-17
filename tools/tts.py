@@ -22,6 +22,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -36,7 +37,7 @@ def scene_hash(scene: dict, voice: dict) -> str:
     ref = voice.get("reference") or ""
     ref_path = ROOT / ref if ref else None
     ref_sig = hashlib.sha1(ref_path.read_bytes()).hexdigest() if ref_path and ref_path.is_file() else ""
-    key = json.dumps([scene["narration"], {k: v for k, v in voice.items() if k != "reference"}, ref_sig],
+    key = json.dumps([scene.get("tts_text") or scene["narration"], {k: v for k, v in voice.items() if k != "reference"}, ref_sig],
                      ensure_ascii=False, sort_keys=True)
     return hashlib.sha1(key.encode()).hexdigest()[:16]
 
@@ -81,6 +82,42 @@ SLOW_CPS = 13.0
 
 def too_long(text: str, seconds: float) -> bool:
     return seconds > len(text) / SLOW_CPS * 1.6 + 1.0
+
+
+def split_phrases(text: str, voice: dict) -> list[tuple[str, float]]:
+    """Cut narration at its punctuation, like a narrator breathes: (phrase, pause after it).
+    Short phrases sound better and Chatterbox rambles less on them. Single-word fragments are
+    joined to the next phrase so they keep their intonation."""
+    if not voice.get("split_phrases", True):
+        return [(text, 0.0)]
+    comma, stop = float(voice.get("comma_pause", 0.3)), float(voice.get("sentence_pause", 0.55))
+    raw = [p.strip() for p in re.findall(r"[^.،,؟?!؛;:…]+[.،,؟?!؛;:…]*", text) if p.strip()]
+    out: list[list] = []
+    carry = ""
+    for p in raw:
+        p = f"{carry} {p}".strip() if carry else p
+        if len(p.split()) < 2 and p is not raw[-1]:
+            carry = p
+            continue
+        carry = ""
+        pause = comma if p[-1] in "،,؛;:" else stop
+        out.append([p, pause])
+    if carry:
+        if out:
+            out[-1][0] += " " + carry
+        else:
+            out.append([carry, stop])
+    if out:
+        out[-1][1] = 0.0  # the scene's own pause_after follows
+    return [(p, x) for p, x in out]
+
+
+def silence(folder: Path, sec: float) -> Path:
+    folder.mkdir(exist_ok=True)
+    p = folder / f"{int(round(sec * 1000))}ms.wav"
+    if not p.exists():
+        ffmpeg("-f", "lavfi", "-i", f"anullsrc=r={SR}:cl=mono", "-t", f"{sec:.3f}", "-c:a", "pcm_s16le", str(p))
+    return p
 
 
 def main() -> None:
@@ -137,29 +174,48 @@ def main() -> None:
         client = connect(url)
         for i, (s, h, out) in enumerate(todo, 1):
             print(f"[{i}/{len(todo)}] {s['id']}: {s['narration'][:60]}...")
-            text = s["narration"].strip()
+            text = (s.get("tts_text") or s["narration"]).strip()
             base_seed = int(voice.get("seed", 0))
-            best = None  # (seconds, file)
-            for take in range(3):
-                seed = base_seed + take if base_seed else 0
-                tmp = synth(client, text, voice, ref, seed=seed)
-                # Normalise format: 48 kHz mono 16-bit, trim leading/trailing silence
-                cand = audio / f"_{s['id']}_take{take}.wav"
-                ffmpeg("-i", str(tmp), "-af",
-                       "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
-                       "silenceremove=start_periods=1:start_threshold=-50dB,areverse",
-                       "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(cand))
-                sec = duration(cand)
-                if best is None or sec < best[0]:
-                    best = (sec, cand)
-                if not too_long(text, sec):
-                    break
-                print(f"   take {take + 1}: {sec:.1f}s is too long for this text (Chatterbox kept talking), retrying")
+            pieces = []
+            for k, (phrase, pause) in enumerate(split_phrases(text, voice)):
+                best = None  # (seconds, file)
+                for take in range(3):
+                    seed = base_seed + take if base_seed else 0
+                    tmp = synth(client, phrase, voice, ref, seed=seed)
+                    # Normalise format: 48 kHz mono 16-bit, trim leading/trailing silence
+                    cand = audio / f"_{s['id']}_p{k}_take{take}.wav"
+                    # and shorten any pause inside the phrase to 0.3 s (Chatterbox sometimes stops mid-phrase)
+                    ffmpeg("-i", str(tmp), "-af",
+                           "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                           "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                           "silenceremove=stop_periods=-1:stop_duration=0.4:stop_threshold=-45dB:stop_silence=0.3",
+                           "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(cand))
+                    sec = duration(cand)
+                    if best is None or sec < best[0]:
+                        best = (sec, cand)
+                    if not too_long(phrase, sec):
+                        break
+                    print(f"   take {take + 1}: {sec:.1f}s is too long for «{phrase[:30]}» (Chatterbox kept talking), retrying")
+                else:
+                    print(f"   ⚠ {s['id']}: every take of «{phrase[:30]}» ran long; kept the shortest ({best[0]:.1f}s). "
+                          "Listen to it, or reword it / change the seed in script.json.")
+                pieces.append(best[1])
+                if pause > 0:
+                    pieces.append(silence(audio / "_silence", pause))
+            lst = audio / f"_{s['id']}_parts.txt"
+            lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in pieces), encoding="utf-8")
+            tempo, semis = float(voice.get("tempo", 1.0)), float(voice.get("pitch_semitones", 0.0))
+            if tempo != 1.0 or semis != 0.0:  # slower / deeper delivery, formants kept so it stays natural
+                joined = audio / f"_{s['id']}_joined.wav"
+                ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c:a", "pcm_s16le", str(joined))
+                ffmpeg("-i", str(joined), "-af",
+                       f"rubberband=tempo={tempo}:pitch={2 ** (semis / 12):.4f}:formant=preserved:pitchq=quality",
+                       "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(out))
+                joined.unlink()
             else:
-                print(f"   ⚠ {s['id']}: every take ran long; kept the shortest ({best[0]:.1f}s). Listen to it, "
-                      "or split the sentence / change the seed in script.json.")
-            shutil.move(str(best[1]), out)
-            for f in audio.glob(f"_{s['id']}_take*.wav"):
+                ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c:a", "pcm_s16le", str(out))
+            lst.unlink()
+            for f in audio.glob(f"_{s['id']}_p*_take*.wav"):
                 f.unlink()
             cache[s["id"]] = h
             cache_file.write_text(json.dumps(cache, indent=2))
@@ -173,16 +229,9 @@ def main() -> None:
     timeline, t, parts = [], 0.0, []
     lead_in = float(script.get("lead_in", 0.3))
     silence_dir = audio / "_silence"
-    silence_dir.mkdir(exist_ok=True)
-
-    def silence(sec: float) -> Path:
-        p = silence_dir / f"{int(round(sec * 1000))}ms.wav"
-        if not p.exists():
-            ffmpeg("-f", "lavfi", "-i", f"anullsrc=r={SR}:cl=mono", "-t", f"{sec:.3f}", "-c:a", "pcm_s16le", str(p))
-        return p
 
     if lead_in > 0:
-        parts.append(silence(lead_in))
+        parts.append(silence(silence_dir, lead_in))
         t = lead_in
     for s in scenes:
         f = audio / f"{s['id']}.wav"
@@ -196,7 +245,7 @@ def main() -> None:
         })
         parts.append(f)
         if pause > 0:
-            parts.append(silence(pause))
+            parts.append(silence(silence_dir, pause))
         t += dur + pause
 
     lst = audio / "_concat.txt"

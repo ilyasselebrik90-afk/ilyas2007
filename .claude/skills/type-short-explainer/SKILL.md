@@ -18,7 +18,7 @@ description: Video type - vertical short explainer (TikTok / Reels / YouTube Sho
 5. **CTA (last, ≤ 3 s):** "تابعنا لمزيد من…" / ask a question to drive comments.
 
 ## Voice
-`exaggeration` 0.55, `cfg_weight` 0.45, `temperature` 0.8, `pause_after` 0.25 (fast pace;
+`exaggeration` 0.55, `cfg_weight` 0.5, `temperature` 0.8, `comma_pause` 0.25, `sentence_pause` 0.45, `pause_after` 0.25 (fast pace;
 0.5 before the payoff, **1.5 after the CTA** so the closing line stays ≥ 2 s on screen). Energetic but clear.
 
 ## Look

@@ -30,7 +30,7 @@ description: Video type - documentary / history / investigation style, real phot
 - Sound: low ambient music bed (Pixabay), room tone/ambience SFX per place, soft whooshes on chapter cards.
 
 ## Voice
-Calm, authoritative: `exaggeration` 0.35, `cfg_weight` 0.5, `temperature` 0.7, `pause_after` 0.5–0.8
+Deep narrator preset (see `voiceover`): `narrator_deep.wav`, `exaggeration` 0.45, `cfg_weight` 0.5, `temperature` 0.7, `tempo` 0.92, `pitch_semitones` −1.5, `pause_after` 0.5–0.8
 (longer at chapter ends).
 
 ## Checklist
