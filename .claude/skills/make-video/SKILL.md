@@ -14,7 +14,7 @@ has its own skill with the details. Never skip the type skill: it holds what we 
 | 0 | Pick the type | `type-<name>` (list: `ls .claude/skills \| grep type-`) | - |
 | 1 | Start the project | this file | `brief.md`, `script.json`, `research.md` |
 | 2 | Research | `web-research` (+ `screen-capture` for proof shots) | `research.md`, `research/sources/*.md` |
-| 3 | Script (فصحى) + tashkeel | `video-script`, `tools/tashkeel.py` | `script.json` (scenes, `tts_text`), `tashkeel.md` |
+| 3 | Script (فصحى) + partial tashkeel | `video-script`, `tools/tashkeel.py --check` | `script.json` (scenes, `tts_text`), `tashkeel_check.md` |
 | 4 | Voice-over | `voiceover` | `audio/voiceover.wav`, `timeline.json` |
 | 5 | Captions | `voiceover` (end) | `captions.json`, `captions.srt` |
 | 5b | Storyboard + approval | `storyboard` (+ `motion-references` for the look) | `storyboard.md`, `storyboard.png` |

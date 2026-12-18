@@ -56,7 +56,7 @@ Still higher and a bit less warm than a real deep voice: a recorded reference vo
 (see `voices/README.md`) is the next big step.
 
 ## Pronunciation
-`tts.py` speaks `tts_text` (vocalized, from `tools/tashkeel.py`, reviewed) when a scene has it,
+`tts.py` speaks `tts_text` (partial tashkeel, see `video-script`) when a scene has it,
 else `narration`. Each phrase is a separate take, so a bad word costs one phrase to redo.
 Inside a phrase, pauses longer than 0.4 s are cut to 0.3 s.
 

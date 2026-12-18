@@ -7,6 +7,8 @@ mispronunciations: passive vs active (تُؤَجِّلُ / تُؤَجَّلُ), 
   python tools/tashkeel.py <project>            fill scenes[].tts_text from scenes[].narration
   python tools/tashkeel.py <project> --force    redo scenes that already have tts_text
   python tools/tashkeel.py --text "جملة"        just print the vocalized text
+  python tools/tashkeel.py <project> --check    tts_text already written (by Claude): compare it
+                                                with the model and list every word they disagree on
 
 What it does, per scene:
   1. CATT (open source, Apache-2.0, runs on the PC, ~90 MB model downloaded once) adds the harakat.
@@ -51,25 +53,66 @@ def strip(text: str) -> str:
     return H_RE.sub("", text)
 
 
-def waqf(word: str) -> str:
-    """Stop on a sukun: drop the final short vowel / tanween dam-kasr of the last word."""
-    m = re.search(rf"([\u0621-\u064a])([{HARAKAT}]*)$", word)
-    if not m:
-        return word
-    letter, marks = m.group(1), m.group(2)
-    if "\u064b" in marks:            # tanween fath: غَدًا → read as غَدَا, keep it
-        return word
-    if letter == "\u0629":            # taa marbuta: stop on ـهْ, the model knows; just drop vowels
-        marks = ""
-    keep = "\u0651" if "\u0651" in marks else ""   # keep shadda
-    new = keep + ("\u0652" if letter not in "اىو" and letter != "\u0629" else "")
-    return word[: m.start(2)] + new
+SHADDA, SUKUN, TAN_FATH = "\u0651", "\u0652", "\u064b"
+TANWEEN = "\u064b\u064c\u064d"
+# particles everyone reads right: no marks needed on their first letter
+PARTICLES = {"في", "من", "ما", "هل", "لا", "لم", "لن", "أن", "إن", "إلى", "على", "عن", "مع", "قد", "ثم", "أو",
+             "كل", "هذا", "هذه", "ذلك", "تلك", "الذي", "التي", "كان", "و", "ف", "يا"}
 
 
-def vocalize(text: str, stop: bool = True) -> str:
-    plain = strip(text)
-    parts = [p for p in TOKEN_RE.split(plain) if p]
+def letters(word: str) -> list[list[str]]:
+    """'كَتَبَ' → [['ك','َ'], ['ت','َ'], ['ب','َ']]"""
+    out: list[list[str]] = []
+    for ch in word:
+        if H_RE.match(ch) and out:
+            out[-1][1] += ch
+        else:
+            out.append([ch, ""])
+    return out
+
+
+def partial(word: str, at_pause: bool) -> str:
+    """Keep only the marks that change how Chatterbox reads a word (tested: fewer errors than full
+    tashkeel or none): shadda, tanween, the first letter's vowel (يُ / يَ: verb form and voice), the
+    vowel under a shadda, and the case ending when the word doesn't end a phrase. No sukun.
+    Before a pause the last letter stays bare (the narrator stops on it), except tanween fath (غدًا)."""
+    ls = letters(word)
+    arabic = [i for i, (c, _) in enumerate(ls) if ARABIC_LETTER.match(c)]
+    if not arabic:
+        return word
+    first, last = arabic[0], arabic[-1]
+    bare = strip(word)
+    if bare.startswith(("ال", "وال", "فال", "بال", "لل")) or bare in PARTICLES or bare[1:] in PARTICLES:
+        first = -1
+    for i, (c, m) in enumerate(ls):
+        keep = ""
+        if SHADDA in m:
+            keep = SHADDA + "".join(x for x in m if x not in (SHADDA, SUKUN))
+        elif any(t in m for t in TANWEEN):
+            keep = "".join(x for x in m if x in TANWEEN)
+        elif i == first or (i == last and not at_pause):
+            keep = m.replace(SUKUN, "")
+        if i == last and at_pause and TAN_FATH not in m:
+            keep = keep.replace("\u064c", "").replace("\u064d", "")
+            keep = SHADDA if SHADDA in keep else ""
+        ls[i][1] = keep
+    return "".join(c + m for c, m in ls)
+
+
+def _split(text: str):
+    parts = [p for p in TOKEN_RE.split(text) if p]
     words = [i for i, p in enumerate(parts) if ARABIC_LETTER.search(p) and not TOKEN_RE.fullmatch(p)]
+    return parts, words
+
+
+def _pause_after(parts, words, n, i) -> bool:
+    nxt = next((p for p in parts[i + 1:] if not p.isspace()), None)
+    return nxt is None or any(c in PAUSE for c in nxt) or n == len(words) - 1
+
+
+def full(text: str) -> str:
+    """Full tashkeel from the CATT model, punctuation kept."""
+    parts, words = _split(strip(text))
     if not words:
         return text
     out = model().do_tashkeel(" ".join(parts[i] for i in words), verbose=False).split()
@@ -79,12 +122,32 @@ def vocalize(text: str, stop: bool = True) -> str:
     else:  # model merged/split words: do them one by one (slower, still fine)
         for i in words:
             parts[i] = model().do_tashkeel(parts[i], verbose=False).strip() or parts[i]
-    if stop:
-        for n, i in enumerate(words):
-            nxt = next((p for p in parts[i + 1:] if not p.isspace()), None)
-            if nxt is None or any(c in PAUSE for c in nxt) or n == len(words) - 1:
-                parts[i] = waqf(parts[i])
     return "".join(parts)
+
+
+def vocalize(text: str, mode: str = "partial") -> str:
+    f = full(text)
+    if mode == "full":
+        return f
+    parts, words = _split(f)
+    for n, i in enumerate(words):
+        parts[i] = partial(parts[i], _pause_after(parts, words, n, i))
+    return "".join(parts)
+
+
+def disagreements(mine: str) -> list[str]:
+    """Letters where the script has a mark and the model puts a different one (sukun ignored)."""
+    theirs = full(mine)
+    out = []
+    for w1, w2 in zip(mine.split(), theirs.split()):
+        if strip(w1) != strip(w2):
+            continue
+        for (c, m1), (_, m2) in zip(letters(w1), letters(w2)):
+            a = set(m1) - {SUKUN}
+            if a and not a <= set(m2):
+                out.append(f"**{w1}** (script) vs {w2} (model)")
+                break
+    return out
 
 
 def main() -> None:
@@ -92,22 +155,37 @@ def main() -> None:
     ap.add_argument("project", nargs="?")
     ap.add_argument("--text", help="vocalize this text and print it")
     ap.add_argument("--force", action="store_true", help="redo scenes that already have tts_text")
-    ap.add_argument("--no-waqf", action="store_true", help="keep case endings before pauses")
+    ap.add_argument("--full", action="store_true", help="every mark (default: partial tashkeel, tested better)")
+    ap.add_argument("--check", action="store_true", help="compare existing tts_text with the model, change nothing")
     a = ap.parse_args()
     if a.text:
-        print(vocalize(a.text, stop=not a.no_waqf))
+        print(vocalize(a.text, "full" if a.full else "partial"))
         return
     if not a.project:
         ap.error("give a project or --text")
     d = project_dir(a.project)
     script = read_json(d / "script.json")
+    if a.check:
+        report = []
+        for s in script["scenes"]:
+            mine = (s.get("tts_text") or "").strip()
+            if not mine:
+                report.append(f"- {s['id']}: no tts_text yet")
+                continue
+            report += [f"- {s['id']}: {x}" for x in disagreements(mine)]
+        out = d / "tashkeel_check.md"
+        out.write_text("# Tashkeel check\n\nWords where the script and the CATT model disagree. Decide each one "
+                       "with the grammar (the model is often wrong on verb voice and case).\n\n"
+                       + ("\n".join(report) or "No disagreements.") + "\n", encoding="utf-8")
+        print(f"{len(report)} disagreements → {out}")
+        return
     rows = []
     for s in script["scenes"]:
         nar = (s.get("narration") or "").strip()
         if not nar:
             continue
         if a.force or not s.get("tts_text"):
-            s["tts_text"] = vocalize(nar, stop=not a.no_waqf)
+            s["tts_text"] = vocalize(nar, "full" if a.full else "partial")
         rows.append(f"| {s['id']} | {nar} | {s['tts_text']} |")
     write_json(d / "script.json", script)
     (d / "tashkeel.md").write_text(

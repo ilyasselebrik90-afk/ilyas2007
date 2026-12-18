@@ -52,19 +52,32 @@ What makes a narrator voice feel deep and moving is mostly the *writing and the 
 - Hook in the first 2 seconds.
 
 ## Tashkeel: always, before showing the script
-Chatterbox reads harakat, so every scene gets a vocalized `tts_text` (what is spoken) next to
-the plain `narration` (what captions show):
+Chatterbox reads harakat. Every scene gets a `tts_text` (what is spoken) next to the plain
+`narration` (what captions show). **Partial tashkeel, written by you (Claude)**: tested on 8
+sentences with the deep voice (Dec 2026, Whisper large-v3-turbo as judge), word errors were
+**11 % with no tashkeel, 6 % with full tashkeel, 2 % with partial**. Small test, clear trend.
+
+**Put a mark only where it changes the reading:**
+- every **shadda** (`تُؤجِّلُ`، `كلُّ`، `إنَّ`، `يستحِقّ`), with its vowel;
+- every **tanween** (`شيءٍ`، `دقيقةٍ`، `غدًا`، `سهلًا`);
+- the **vowels that decide the meaning or the verb form**: active/passive (`تُؤجِّلُ` not
+  `تُؤجَّلُ`), `عِلم/عَلَم`, `مِلْك/مُلْك`, imperfect prefix (`يُؤلِمُ`، `ليَدرُسوا`);
+- **case endings inside a phrase** where they carry grammar (`إنَّ اللهَ يغفرُ الذنوبَ`،
+  `ما زالتِ اللحظةُ`، `أكثرُ`), and the helping kasra (`لم يكنِ الطريقُ`);
+- **nothing on the last word before a pause** (the narrator stops on it), except tanween fath
+  (`غدًا`). No sukun anywhere, no marks on particles everyone reads right (في، من، ما، هل، على…).
+
+Example: `تُؤجِّلُ الصلاة، وتُؤجِّلُ التوبة، وتقول: سأعودُ غدًا.`
+
+**Then check against the model:**
 ```bash
-python tools/tashkeel.py <project>      # fills scenes[].tts_text + writes tashkeel.md
+python tools/tashkeel.py <project> --check   # → tashkeel_check.md: words where you and CATT disagree
 ```
-1. The tool (CATT model) is right most of the time but **makes real mistakes**: in tests it
-   wrote `تُؤَجَّلُ` (is postponed) for `تُؤَجِّلُ` (you postpone), `دَقِيقَةِ تَمْرْ` for
-   `دَقِيقَةٍ تَمُرّ`, `مُلْكُكْ` for `مِلْكَكْ`, `وَنُتْعِبْ` for `وَنَتْعَبْ`.
-2. **Read every word of `tts_text` yourself** and fix it in script.json: verb voice (active /
-   passive), subject/object case, i3rab after إنّ / كان / ما زال, shadda, hamza, tanween.
-3. Waqf is automatic: the word before a pause ends on a sukun (`مِنْكْ؟`), tanween fath stays (`غَدًا`).
-   Keep it: that's how narrators stop.
-4. Names, foreign words and numbers-in-words: check them most.
+Decide each disagreement with the grammar. CATT (open source) is a second opinion, **not the
+author**: in tests it wrote `تُؤجَّلُ` (is postponed) for `تُؤجِّلُ` (you postpone),
+`دقيقةِ تمر` for `دقيقةٍ تَمُرّ`, `مُلْكُكْ` for `مِلْكَكْ`, and the same sentence came out
+right in one context and wrong in another. `python tools/tashkeel.py <project>` (no `--check`)
+writes a partial draft from the model when you want a starting point; review all of it.
 
 ## On-screen text
 3–6 words, the key idea, not a copy of the narration (captions already show that).

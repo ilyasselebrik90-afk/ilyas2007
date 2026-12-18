@@ -32,8 +32,9 @@ repo, so `install.ps1` / `install.sh` (one command: programs + clone + setup) or
 
 ## Conventions
 - Language: **العربية الفصحى** (Modern Standard Arabic) in every script, on-screen text and caption,
-  never Moroccan Darija. Every narration gets tashkeel (`tools/tashkeel.py`, then reviewed word by
-  word) and the user approves the vocalized script before any voice is generated.
+  never Moroccan Darija. Every narration gets **partial tashkeel written by Claude** (`tts_text`,
+  rules in skill `video-script`, checked with `tools/tashkeel.py --check`) and the user approves the
+  vocalized script before any voice is generated.
 - We make motion graphics (HyperFrames + Blender for 3D), not AI-generated visuals: AI image/video
   tools are used only when the user explicitly asks. Real photos/footage/SFX: Pexels, Pixabay.
 - Look first: storyboard sheet (`tools/storyboard.py`) approved before a full render.
