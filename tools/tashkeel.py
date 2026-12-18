@@ -73,7 +73,7 @@ def letters(word: str) -> list[list[str]]:
 
 def partial(word: str, at_pause: bool) -> str:
     """Keep only the marks that change how Chatterbox reads a word (tested: fewer errors than full
-    tashkeel or none): shadda, tanween, the first letter's vowel (يُ / يَ: verb form and voice), the
+    tashkeel or none): shadda (sun letters after ال included), tanween, the first letter's vowel (يُ / يَ: verb form and voice), the
     vowel under a shadda, and the case ending when the word doesn't end a phrase. No sukun.
     Before a pause the last letter stays bare (the narrator stops on it), except tanween fath (غدًا)."""
     ls = letters(word)

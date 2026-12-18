@@ -15,6 +15,7 @@ Options:
   --dry-run        only rebuild voiceover.wav + timeline.json from existing scene files
   --no-verify      skip the Whisper check (by default each scene is transcribed and redone, up to
                    3 tries, if >15% of its words don't match: needs requirements-optional.txt)
+  --tries 5 --max-wer 0   best quality: up to 5 takes per scene, stop only at a perfect one
   --estimate       no server: silent placeholder audio timed at ~14 Arabic chars/s, so the video can
                    be built and storyboarded before the real voice exists (re-run without it later)
 """
@@ -83,7 +84,7 @@ SLOW_CPS = 13.0
 
 
 def too_long(text: str, seconds: float) -> bool:
-    return seconds > len(text) / SLOW_CPS * 1.6 + 1.0
+    return seconds > len(text) / SLOW_CPS * 1.6 + 1.6  # +1.6 s: short phrases (اسمعني جيِّدًا) need room
 
 
 _whisper = None
@@ -215,6 +216,9 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-verify", dest="verify", action="store_false",
                     help="don't let Whisper check each scene (on when faster-whisper is installed)")
+    ap.add_argument("--tries", type=int, default=3, help="Whisper check: takes per scene at most (default 3)")
+    ap.add_argument("--max-wer", type=float, default=0.15,
+                    help="Whisper check: share of wrong words accepted (default 0.15; 0 = keep trying for a perfect take)")
     ap.add_argument("--estimate", action="store_true", help="silent placeholder timing, no server needed")
     ap.add_argument("--cps", type=float, default=14.0, help="--estimate: characters per second")
     a = ap.parse_args()
@@ -264,14 +268,14 @@ def main() -> None:
             print(f"[{i}/{len(todo)}] {s['id']}: {s['narration'][:60]}...")
             text = (s.get("tts_text") or s["narration"]).strip()
             best = None  # (wer, file)
-            for attempt in range(3 if a.verify else 1):
+            for attempt in range(a.tries if a.verify else 1):
                 cand = audio / f"_{s['id']}_try{attempt}.wav"
                 make_scene(client, s["id"], text, voice, ref, audio, cand, seed_shift=attempt * 10)
                 # Whisper checks the whole scene (on 1-2 s phrases alone it is unreliable)
                 wer = heard(cand, text, voice.get("language_id", "ar")) if a.verify else None
                 if best is None or (wer or 0) < best[0]:
                     best = (wer or 0, cand)
-                if wer is None or wer <= 0.15:
+                if wer is None or wer <= a.max_wer:
                     break
                 print(f"   try {attempt + 1}: Whisper heard {wer:.0%} of the words wrong, redoing the scene")
             else:

@@ -59,7 +59,8 @@ sentences with the deep voice (Dec 2026, Whisper large-v3-turbo as judge), word 
 **11 % with no tashkeel, 6 % with full tashkeel, 2 % with partial**. Small test, clear trend.
 
 **Put a mark only where it changes the reading:**
-- every **shadda** (`تُؤجِّلُ`، `كلُّ`، `إنَّ`، `يستحِقّ`), with its vowel;
+- every **shadda** (`تُؤجِّلُ`، `كلُّ`، `إنَّ`، `يستحِقّ`), with its vowel, **including the sun-letter
+  shadda after ال** (`الشَّجرة`، `التُّراب`، `الظَّلام`، `الصَّبر`، `النُّور`): it tells the model the ل is silent;
 - every **tanween** (`شيءٍ`، `دقيقةٍ`، `غدًا`، `سهلًا`);
 - the **vowels that decide the meaning or the verb form**: active/passive (`تُؤجِّلُ` not
   `تُؤجَّلُ`), `عِلم/عَلَم`, `مِلْك/مُلْك`, imperfect prefix (`يُؤلِمُ`، `ليَدرُسوا`);

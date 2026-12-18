@@ -35,7 +35,7 @@ in `voice` for a different take), or shorten the text.
 
 Seen in the first real test (Dec 2026, Multilingual, default voice): a question ending in `؟`
 came back 8.2 s instead of ~3.5 s, the sentence followed by gibberish. `tts.py` now catches
-this itself: a take longer than `chars ÷ 13 × 1.6 + 1 s` is redone with the next seed (up to
+this itself: a take longer than `chars ÷ 13 × 1.6 + 1.6 s` is redone with the next seed (up to
 3 takes, keeps the shortest) and prints a ⚠ if all ran long. The 2nd take was clean.
 Measured on CPU, no GPU: ~40 s per sentence; on a Colab T4 expect a few seconds.
 
@@ -43,7 +43,7 @@ Measured on CPU, no GPU: ~40 s per sentence; on a Colab T4 expect a few seconds.
 | Setting | Default | Effect |
 |---|---|---|
 | `language_id` | `ar` | must match the narration language |
-| `reference` | `voices/narrator_deep.wav` | ~10 s clean clip of the voice to clone; missing = Chatterbox's default voice |
+| `reference` | empty | empty = Chatterbox's normal voice (**the user's choice, Dec 2026**: clearer, no deep effect). Or a ~10 s clip to clone |
 | `exaggeration` | 0.5 | 0.35 calm · 0.5 narrator · 0.7+ dramatic |
 | `cfg_weight` | 0.5 | **keep 0.5.** At 0.3 Chatterbox stops mid-phrase for 1–3 s at random (tested). Slow the voice with `tempo` instead |
 | `temperature` | 0.8 | lower = more stable, higher = more varied |
@@ -52,7 +52,7 @@ Measured on CPU, no GPU: ~40 s per sentence; on a Colab T4 expect a few seconds.
 | `tempo` | 1.0 | 0.92 = slower, calmer narrator (pitch unchanged) |
 | `pitch_semitones` | 0 | −1.5 = a little deeper (formants kept, stays natural) |
 
-**Preset "deep narrator"** (emotional, reflective, documentary): `narrator_deep.wav`,
+**Preset "deep narrator"** (only if the user asks for a deep voice; they preferred the normal voice): `narrator_deep.wav`,
 exaggeration 0.5, cfg 0.5, tempo 0.92, pitch −1.5, pauses 0.35 / 0.7. Tested Dec 2026 against a
 deep Arabic narrator reference: pitch 132 → 100 Hz, phrasing in 2–3 s breaths with ~0.6 s
 pauses (reference: 84 Hz, ~0.5 s pauses), clearer words than before (whisper confidence −0.29 → −0.26).
@@ -63,6 +63,9 @@ Still higher and a bit less warm than a real deep voice: a recorded reference vo
 **Whisper check (default when `requirements-optional.txt` is installed):** each finished scene is
 transcribed and redone (3 tries, new seeds) if more than 15 % of its words don't match. It checks
 whole scenes on purpose: on 1–2 s phrases alone Whisper is unreliable (it flagged good takes).
+**Best quality:** `python tools/tts.py <project> --tries 5 --max-wer 0` (keeps trying until Whisper
+hears every word). Second test, normal voice + sun-letter shadda: 8 of 9 scenes word-perfect,
+the 9th one consonant off (`بذرة` heard `بثرة`); ~45 min on CPU, a few minutes on a Colab T4.
 First full test (script "البذرة", 9 scenes, 58 s): 3 scenes came out garbled before the check,
 all clean after it except one word per scene at most. Very short phrases (2 words: `الشجرةُ
 العظيمة،`) are where Chatterbox fails most: prefer phrases of 4+ words.
