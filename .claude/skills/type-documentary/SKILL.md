@@ -30,6 +30,7 @@ description: Video type - documentary / history / investigation style, real phot
 - Sound: low ambient music bed (Pixabay), room tone/ambience SFX per place, soft whooshes on chapter cards.
 
 ## Voice
+**Default: Microsoft `ar-SA-HamedNeural`, `rate` -8%** (`engine: microsoft`, the user's choice for documentaries, Dec 2026). Chatterbox settings below only for a cloned voice:
 Normal voice (no reference), `exaggeration` 0.45, `cfg_weight` 0.5, `temperature` 0.8, `comma_pause` 0.35, `sentence_pause` 0.7, `pause_after` 0.5–0.8. Deep narrator preset (see `voiceover`) only on request.
 (longer at chapter ends).
 

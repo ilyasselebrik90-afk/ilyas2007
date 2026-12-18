@@ -25,7 +25,7 @@ def main() -> None:
     ap.add_argument("--type", default="short-explainer", help="video type = skill folder .claude/skills/type-<type>")
     ap.add_argument("--format", choices=FORMATS, default="portrait")
     ap.add_argument("--lang", default="ar", help="Chatterbox language id: ar, en, fr, es, ... (default ar)")
-    ap.add_argument("--voice", default="", help="reference voice to clone (optional file; empty = Chatterbox's normal voice)")
+    ap.add_argument("--voice", default="", help="reference voice to clone with Chatterbox (optional file; empty = Microsoft Hamed voice)")
     a = ap.parse_args()
 
     slug = re.sub(r"[^a-z0-9]+", "-", a.slug.lower()).strip("-")
@@ -64,6 +64,9 @@ def main() -> None:
         "width": w,
         "height": h,
         "voice": {
+            "engine": "chatterbox" if a.voice else "microsoft",
+            "voice_name": "ar-SA-HamedNeural",
+            "rate": "-8%",
             "language_id": a.lang,
             "reference": a.voice,
             "exaggeration": 0.5,

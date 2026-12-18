@@ -1,7 +1,7 @@
 # video-factory
 
-Our video production workflow: idea → research → script → Arabic voice-over (Chatterbox on
-Google Colab) → HyperFrames render → MP4. Everything that defines the workflow lives in this
+Our video production workflow: idea → research → script → Arabic voice-over (Microsoft voice
+ar-SA-HamedNeural by default, or Chatterbox on Google Colab for a cloned voice) → HyperFrames render → MP4. Everything that defines the workflow lives in this
 repo, so `install.ps1` / `install.sh` (one command: programs + clone + setup) or a fresh clone +
 `setup.sh` / `setup.ps1` restores it exactly.
 

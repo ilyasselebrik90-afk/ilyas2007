@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Voice-over for a project with Chatterbox running on Google Colab (nothing runs on your PC).
+"""Voice-over for a project: Microsoft neural voices (default: ar-SA-HamedNeural, the user's pick
+for documentaries) or Chatterbox running on Google Colab (voice cloning). Nothing heavy runs on your PC.
+
+Engine = script.json → voice.engine ("microsoft" or "chatterbox"), or --engine.
+  microsoft:  needs internet only (edge-tts). voice.voice_name, voice.rate ("-8%"), voice.pitch ("+0Hz").
+  chatterbox: steps 1-3 below.
 
 1. Open colab/Chatterbox_Server.ipynb in Colab, run it, copy the https://xxxx.gradio.live link.
 2. Put it in .env as CHATTERBOX_URL=... (or pass --url).
@@ -16,6 +21,7 @@ Options:
   --no-verify      skip the Whisper check (by default each scene is transcribed and redone, up to
                    3 tries, if >15% of its words don't match: needs requirements-optional.txt)
   --tries 5 --max-wer 0   best quality: up to 5 takes per scene, stop only at a perfect one
+  --engine microsoft|chatterbox   override voice.engine
   --estimate       no server: silent placeholder audio timed at ~14 Arabic chars/s, so the video can
                    be built and storyboarded before the real voice exists (re-run without it later)
 """
@@ -55,6 +61,51 @@ def connect(url: str):
     except Exception as e:
         sys.exit(f"Can't reach the Chatterbox server at {url}: {e}\n"
                  "Is the Colab notebook still running? The gradio.live link changes every session.")
+
+
+# ---------- Microsoft neural voices (the free voices crikk.com and Edge "Read aloud" use) ----------
+MS_VOICE = "ar-SA-HamedNeural"
+
+
+def ms_synth(text: str, voice: dict, out_mp3: Path, retries: int = 3) -> None:
+    import asyncio
+    import ssl
+    try:
+        import edge_tts
+        import edge_tts.communicate as ec
+        import edge_tts.network as en
+    except ImportError:
+        sys.exit("pip install edge-tts   (the Microsoft voices need it)")
+    ca = os.environ.get("SSL_CERT_FILE") or os.environ.get("REQUESTS_CA_BUNDLE")
+    if ca and Path(ca).is_file():  # behind a TLS proxy: edge-tts only trusts certifi
+        ctx = ssl.create_default_context(cafile=ca)
+        for m in (en, ec):
+            if hasattr(m, "SSL_CTX"):
+                m.SSL_CTX = ctx
+    name = voice.get("voice_name") or MS_VOICE
+    kw = {"rate": voice.get("rate", "-8%"), "pitch": voice.get("pitch", "+0Hz")}
+    for attempt in range(1, retries + 1):
+        try:
+            asyncio.run(edge_tts.Communicate(text, name, **kw).save(str(out_mp3)))
+            if out_mp3.exists() and out_mp3.stat().st_size > 1000:
+                return
+            raise RuntimeError("empty audio")
+        except Exception as e:
+            if attempt == retries:
+                sys.exit(f"Microsoft TTS failed after {retries} tries: {e}")
+            print(f"   retry {attempt} ({e})")
+            time.sleep(3 * attempt)
+
+
+def ms_scene(sid: str, text: str, voice: dict, audio: Path, out: Path) -> None:
+    """Whole scene in one call: Microsoft phrases naturally and keeps the intonation across commas."""
+    tmp = audio / f"_{sid}_ms.mp3"
+    ms_synth(text, voice, tmp)
+    ffmpeg("-i", str(tmp), "-af",
+           "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,"
+           "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse",
+           "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(out))
+    tmp.unlink(missing_ok=True)
 
 
 def synth(client, text: str, voice: dict, ref: Path | None, seed: int | None = None, retries: int = 3) -> str:
@@ -125,7 +176,16 @@ def heard(path: Path, text: str, lang: str) -> float | None:
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
                          capture_output=True, check=True).stdout  # our own decode: no PyAV version issues
     segs, _ = _whisper.transcribe(np.frombuffer(pcm, np.float32), language=lang, beam_size=5)
-    return _wer(_words(text), _words(" ".join(x.text for x in segs)))
+    ref, hyp = _words(text), _words(" ".join(x.text for x in segs))
+    if any(w.isdigit() for w in hyp):  # Whisper writes "859" for ثمانمئة وتسعة وخمسين: compare without numbers
+        hyp = [w for w in hyp if not w.isdigit()]
+        ref = [w for w in ref if not NUM_RE.match(w)]
+    return _wer(ref, hyp)
+
+
+# Arabic number words (with و / ل prefixes and dual/plural forms), dropped when Whisper wrote digits
+NUM_RE = re.compile(r"^[ول]?(واحد|احد|اثن|ثلاث|اربع|خمس|ست|سبع|ثمان|تسع|عشر|مئ|ماي|مائ|الف|الاف|مليون|ملاي|"
+                    r"مليار)\w*$")
 
 
 def split_phrases(text: str, voice: dict) -> list[tuple[str, float]]:
@@ -223,6 +283,7 @@ def main() -> None:
     ap.add_argument("--tries", type=int, default=3, help="Whisper check: takes per scene at most (default 3)")
     ap.add_argument("--max-wer", type=float, default=0.15,
                     help="Whisper check: share of wrong words accepted (default 0.15; 0 = keep trying for a perfect take)")
+    ap.add_argument("--engine", choices=["microsoft", "chatterbox"], help="override voice.engine")
     ap.add_argument("--estimate", action="store_true", help="silent placeholder timing, no server needed")
     ap.add_argument("--cps", type=float, default=14.0, help="--estimate: characters per second")
     a = ap.parse_args()
@@ -231,6 +292,9 @@ def main() -> None:
     d = project_dir(a.project)
     script = read_json(d / "script.json")
     voice = script.get("voice", {})
+    if a.engine:
+        voice = {**voice, "engine": a.engine}
+    engine = voice.get("engine", "chatterbox")
     scenes = [s for s in script["scenes"] if s.get("narration", "").strip()]
     if not scenes:
         sys.exit("script.json has no narration yet.")
@@ -264,23 +328,32 @@ def main() -> None:
         cache_file.write_text(json.dumps(cache, indent=2))
         print(f"Placeholder (silent) timing for {len(scenes)} scenes at {a.cps} chars/s.")
     elif todo and not a.dry_run:
-        url = a.url or os.environ.get("CHATTERBOX_URL")
-        if not url:
-            sys.exit("No server link. Run colab/Chatterbox_Server.ipynb and set CHATTERBOX_URL in .env or pass --url.")
-        client = connect(url)
+        client = None
+        if engine == "chatterbox":
+            url = a.url or os.environ.get("CHATTERBOX_URL")
+            if not url:
+                sys.exit("No server link. Run colab/Chatterbox_Server.ipynb and set CHATTERBOX_URL in .env or pass --url.")
+            client = connect(url)
         for i, (s, h, out) in enumerate(todo, 1):
             print(f"[{i}/{len(todo)}] {s['id']}: {s['narration'][:60]}...")
             text = (s.get("tts_text") or s["narration"]).strip()
             best = None  # (wer, file)
-            for attempt in range(a.tries if a.verify else 1):
+            # Microsoft gives the same audio for the same text: one take, the check only reports
+            for attempt in range(a.tries if a.verify and engine == "chatterbox" else 1):
                 cand = audio / f"_{s['id']}_try{attempt}.wav"
                 sv = {**voice, **s.get("voice", {})}  # a scene can override the voice: its own emotion
-                make_scene(client, s["id"], text, sv, ref, audio, cand, seed_shift=attempt * 10)
+                if engine == "microsoft":
+                    ms_scene(s["id"], text, sv, audio, cand)
+                else:
+                    make_scene(client, s["id"], text, sv, ref, audio, cand, seed_shift=attempt * 10)
                 # Whisper checks the whole scene (on 1-2 s phrases alone it is unreliable)
                 wer = heard(cand, text, voice.get("language_id", "ar")) if a.verify else None
                 if best is None or (wer or 0) < best[0]:
                     best = (wer or 0, cand)
                 if wer is None or wer <= a.max_wer:
+                    break
+                if engine == "microsoft":
+                    print(f"   ⚠ {s['id']}: Whisper heard {wer:.0%} of the words wrong. Listen; adjust the tashkeel or wording.")
                     break
                 print(f"   try {attempt + 1}: Whisper heard {wer:.0%} of the words wrong, redoing the scene")
             else:

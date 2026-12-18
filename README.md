@@ -1,6 +1,6 @@
 # 🎬 video-factory
 
-الورك فلو ديالنا باش نصاوبو فيديوهات **موشن جرافيك**: **فكرة → بحث → سكريبت → فويس أوفر بالعربية (Chatterbox فـ Google Colab) → storyboard → HyperFrames (+ Blender للـ 3D) → MP4**.
+الورك فلو ديالنا باش نصاوبو فيديوهات **موشن جرافيك**: **فكرة → بحث → سكريبت → فويس أوفر بالعربية (صوت Microsoft «Hamed» افتراضياً، ولا Chatterbox فـ Colab للصوت المكلوني) → storyboard → HyperFrames (+ Blender للـ 3D) → MP4**.
 
 ما كنستعملوش صور ولا فيديو بالذكاء الاصطناعي إلا إلا طلبناهم: الفيديوهات كتتبنى بالموشن جرافيك، والصور والفيديوهات الحقيقية من Pexels و Pixabay.
 
@@ -26,7 +26,8 @@
 | الأيقونات | [Iconify](https://iconify.design) (+200,000 أيقونة) | البيسي |
 | الموسيقى و SFX | Openverse (CC) + [Freesound](https://freesound.org) | البيسي |
 | السكريبت | Claude Code + skill `video-script` | البيسي |
-| الفويس أوفر | [Chatterbox](https://github.com/resemble-ai/chatterbox) Multilingual (العربية + 22 لغة، voice cloning) | **Colab** |
+| الفويس أوفر (افتراضي) | صوت Microsoft `ar-SA-HamedNeural` عبر [edge-tts](https://github.com/rany2/edge-tts) | **البيسي** (internet) |
+| الفويس أوفر (صوت مكلوني) | [Chatterbox](https://github.com/resemble-ai/chatterbox) Multilingual (العربية + 22 لغة، voice cloning) | **Colab** |
 | الكابشنز | من السكريبت، ولا faster-whisper | البيسي |
 | المونتاج والـ render | [HyperFrames](https://github.com/heygen-com/hyperframes) (HTML/GSAP → MP4، Apache-2.0) + FFmpeg | البيسي |
 | Thumbnails | HTML + Playwright بالفونتات العربية | البيسي |
@@ -99,7 +100,7 @@ cd projects/*saving-tips/video && npx hyperframes check && npx hyperframes rende
 | `web-research` | البحث والمصادر |
 | `screen-capture` | screenshots و scroll ديال المواقع والأخبار الحقيقية |
 | `video-script` | السكريبت مشهد بمشهد (قواعد العربية لـ Chatterbox) |
-| `voiceover` | الصوت فـ Colab + timeline + كابشنز |
+| `voiceover` | الصوت (Hamed ولا Chatterbox) + timeline + كابشنز |
 | `motion-references` | المراجع: كنجمعو، كنحللو، وكنحولو المرجع لوصفة HyperFrames/Blender |
 | `storyboard` | من مرجع ولا فكرة → storyboard مشهد بمشهد → صورة للموافقة قبل الـ render |
 | `blender-3d` | نصوص 3D (pop، flip، slam، rise، orbit) بالعربية، شفافين |

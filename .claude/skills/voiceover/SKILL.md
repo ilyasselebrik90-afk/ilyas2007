@@ -1,11 +1,39 @@
 ---
 name: voiceover
-description: Generate the voice-over of a video-factory project with Chatterbox TTS running on Google Colab (Arabic + 22 other languages, voice cloning), then build the timeline and captions. Use for stages 4-5 of make-video, when the user wants to change the voice, redo a scene's audio, or when the Colab server link is missing or expired.
+description: Generate the voice-over of a video-factory project with the default Microsoft voice ar-SA-HamedNeural (edge-tts, no GPU) or Chatterbox TTS on Google Colab (voice cloning), then build the timeline and captions. Use for stages 4-5 of make-video, when the user wants to change the voice, redo a scene's audio, or when the Colab server link is missing or expired.
 ---
 
-# Voice-over (Chatterbox on Colab)
+# Voice-over
 
+Two engines, chosen by `script.json → voice.engine` (or `tts.py --engine`):
+
+| engine | what | when |
+|---|---|---|
+| `microsoft` (**default**) | `ar-SA-HamedNeural`, Microsoft neural voice via `edge-tts` (the free voices crikk.com uses). Internet only, no GPU, seconds per scene | every video, unless the user wants a cloned voice. **The user's pick for documentaries (Dec 2026)** |
+| `chatterbox` | Chatterbox Multilingual on Colab's GPU | a cloned voice (`voice.reference`, e.g. the user's own recording) |
+
+## Microsoft (default)
+```bash
+python tools/tts.py <project>      # needs edge-tts (in requirements.txt) and internet
+```
+- Settings: `voice.voice_name` (default `ar-SA-HamedNeural`), `voice.rate` (`-8%`: calm documentary
+  pace), `voice.pitch` (`+0Hz`). Other Arabic male voices that tested well: `ar-JO-TaimNeural`,
+  `ar-MA-JamalNeural`, `ar-AE-HamdanNeural`. List all: `edge-tts --list-voices | grep ^ar-`.
+- Each scene is read in one call (Microsoft phrases naturally); `comma_pause`/`sentence_pause` don't
+  apply, `pause_after` does. Same text = same audio, so there are no retakes: the Whisper check only
+  **reports** unclear words; fix them with tashkeel or wording, then `--only sNN`.
+- Partial tashkeel (rules in `video-script`) works: tested on «جامع القرويين», ~5% words Whisper
+  flagged, mostly its own spelling (it writes numbers as digits: the check now ignores those).
+  Known: «شابَّة» can sound «شبة».
+- Licence: crikk.com's terms allow commercial use of audio made **on their site** (free plan
+  included). `edge-tts` uses Microsoft's Edge read-aloud service, which has no official commercial
+  licence: for monetized videos, tell the user they can paste the vocalized script into crikk.com
+  (voice "Hamed", Arabic, Saudi Arabia) and drop the MP3 in `audio/` instead. Say this, don't hide it.
+- Behind a TLS proxy (cloud sessions) set `SSL_CERT_FILE` to the proxy CA; `tts.py` passes it on.
+
+## Chatterbox (cloned voice)
 Chatterbox runs on Colab's GPU, not on the PC. The PC talks to it with `tools/tts.py`.
+Set `"engine": "chatterbox"` and `voice.reference` (new projects get it with `new_project.py --voice <file>`).
 
 ## 1. Server
 Check `.env` for `CHATTERBOX_URL`. If missing, or `tts.py` says it can't reach the server, ask
