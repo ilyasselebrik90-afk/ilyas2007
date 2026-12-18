@@ -86,7 +86,7 @@ Where the narration should breathe, there is **silence and a sukun**:
 - Mark dramatic pauses with `...` (→ `ellipsis_pause`, 0.6 s): `وَتُحَاوِلُ مِنْ جَدِيدٍ... لَكِنَّ شَيْئًا لَا يَتَغَيَّرُ.`
 - The word before every pause (`...` `،` `.` `؟`) ends on a sukun, as a narrator stops:
   `python tools/tashkeel.py <project> --waqf` does it (جَدِيدٍ → جَدِيدْ، نَتِيجَةٍ → نَتِيجَهْ،
-  اسْتَمِرَّ → اسْتَمِرّْ; tanween fath stays: يَوْمًا).
+  اسْتَمِرَّ → اسْتَمِرّ: shadda + sukun garbled the word; tanween fath stays: يَوْمًا).
 - If the user brings a vocalized script (e.g. from ChatGPT), use it as is, point out grammar
   slips without changing them, then run `--waqf`.
 

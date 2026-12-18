@@ -138,7 +138,7 @@ def vocalize(text: str, mode: str = "partial") -> str:
 
 def stop_word(word: str) -> str:
     """Waqf on one word: the narrator stops on a sukun. Final short vowel / tanween dam-kasr → sukun
-    (جَدِيدٍ → جَدِيدْ، يَتَغَيَّرُ → يَتَغَيَّرْ), shadda kept (اسْتَمِرَّ → اسْتَمِرّْ), taa marbuta read
+    (جَدِيدٍ → جَدِيدْ، يَتَغَيَّرُ → يَتَغَيَّرْ), a final shadda stays alone (اسْتَمِرَّ → اسْتَمِرّ), taa marbuta read
     as ه (نَتِيجَةٍ → نَتِيجَهْ), tanween fath kept as the long ā it becomes (يَوْمًا)."""
     ls = letters(word)
     idx = [i for i, (c, _) in enumerate(ls) if ARABIC_LETTER.match(c)]
@@ -153,8 +153,8 @@ def stop_word(word: str) -> str:
         return word
     elif c in "اىو" and not m:             # long vowel: nothing to stop on
         return word
-    else:
-        ls[i] = [c, keep + SUKUN]
+    else:  # shadda alone when there is one: shadda + sukun (اسْتَمِرّْ) made Chatterbox garble the word
+        ls[i] = [c, keep or SUKUN]
     return "".join(a + b for a, b in ls)
 
 
