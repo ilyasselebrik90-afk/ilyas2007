@@ -22,9 +22,14 @@ python tools/tts.py <project>      # needs edge-tts (in requirements.txt) and in
 - Each scene is read in one call (Microsoft phrases naturally); `comma_pause`/`sentence_pause` don't
   apply, `pause_after` does. Same text = same audio, so there are no retakes: the Whisper check only
   **reports** unclear words; fix them with tashkeel or wording, then `--only sNN`.
-- Partial tashkeel (rules in `video-script`) works: tested on «جامع القرويين», ~5% words Whisper
-  flagged, mostly its own spelling (it writes numbers as digits: the check now ignores those).
-  Known: «شابَّة» can sound «شبة».
+- **Tashkeel for Hamed: partial** (rules in `video-script`). Tested Dec 2026 on «جامع القرويين», 9
+  scenes × 3 versions: partial = fewest errors; **full tashkeel is worse** (Hamed swallows the final
+  ة: «القديمة» → «القديم», «المدينة» → «المدين», and garbles «فاسَ مِنْ مدينةِ»); no tashkeel
+  misreads more than partial («فاس من» → «فسم»).
+- Words Hamed says unclearly: «شابَّة» (sounds «شبة») and «لا يُمحى» (sounds «يمر»), «حيًّا»
+  (sounds «حينا»). Reword instead: «في مُقتبَلِ العُمُر», «لا يزول», «باقيًا». Add new ones here.
+- Whisper quirks that are **not** errors: numbers written as digits (the check ignores them),
+  «لم يبقَ» written «يبقى», «ليدرسوا» written «ليدرس», «فاسَ» written «فاسا» (correct: diptote).
 - Licence: crikk.com's terms allow commercial use of audio made **on their site** (free plan
   included). `edge-tts` uses Microsoft's Edge read-aloud service, which has no official commercial
   licence: for monetized videos, tell the user they can paste the vocalized script into crikk.com
