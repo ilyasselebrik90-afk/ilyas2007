@@ -48,7 +48,7 @@ Measured on CPU, no GPU: ~40 s per sentence; on a Colab T4 expect a few seconds.
 | `cfg_weight` | 0.5 | **keep 0.5.** At 0.3 Chatterbox stops mid-phrase for 1–3 s at random (tested). Slow the voice with `tempo` instead |
 | `temperature` | 0.8 | lower = more stable, higher = more varied |
 | `seed` | 42 | same seed + text = same take; change it to get another take |
-| `comma_pause` / `sentence_pause` / `ellipsis_pause` | 0.3 / 0.5 / 0.6 s | silence after `،`, after `.` `؟` `!`, and after `...` inside a scene |
+| `comma_pause` / `sentence_pause` / `ellipsis_pause` | 0.2 / 0.35 / 0.3 s | silence after `،`, after `.` `؟` `!`, and after `...` inside a scene |
 | `tempo` | 1.0 | 0.92 = slower, calmer narrator (pitch unchanged) |
 | `pitch_semitones` | 0 | −1.5 = a little deeper (formants kept, stays natural) |
 
@@ -87,8 +87,10 @@ else `narration`. Each phrase is a separate take, so a bad word costs one phrase
 Silences (reviewed Dec 2026 on "البذرة"): Chatterbox leaves 0.2–0.4 s holes between words inside a
 phrase, which sound like stuttering. Each take's gaps of 0.18 s+ under -45 dB are squeezed to
 0.08 s; shorter ones stay (squeezing 0.12 s gaps ate a weak consonant: `جذر` → `جتر`). Real
-pauses come only from punctuation: `comma_pause` 0.3, `sentence_pause` 0.5, scene `pause_after`
-0.4–0.6 (0.7–0.8 before/after a turning point). Result: pauses mean 0.42 s / max 0.85 s, the
+pauses come only from punctuation: `comma_pause` 0.2, `sentence_pause` 0.35, `ellipsis_pause` 0.3,
+scene `pause_after` 0.35 (0.5 around a turning point). **The user found 0.6 s pauses after every
+`...` and 0.5–0.8 s between scenes too long ("it stops a lot when it finds a word"): keep the reading
+flowing.** With these values: silence 14 % of the audio (ElevenLabs narrator 15 %), pauses mean 0.36 s. Result: pauses mean 0.42 s / max 0.85 s, the
 deep-narrator reference had 0.47 / 0.86; silence fell from 33 % to 24 % of the audio, every word
 still heard right. Full-vowel the odd word Whisper keeps mishearing (`بِذْرَةً`، `جِذْرٌ`).
 

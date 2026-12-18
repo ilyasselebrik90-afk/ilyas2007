@@ -83,7 +83,7 @@ writes a partial draft from the model when you want a starting point; review all
 
 ## Pauses and waqf (the user's rule, Dec 2026)
 Where the narration should breathe, there is **silence and a sukun**:
-- Mark dramatic pauses with `...` (→ `ellipsis_pause`, 0.6 s): `وَتُحَاوِلُ مِنْ جَدِيدٍ... لَكِنَّ شَيْئًا لَا يَتَغَيَّرُ.`
+- Mark pauses with `...` (→ `ellipsis_pause`, 0.3 s: short, the reading must keep flowing): `وَتُحَاوِلُ مِنْ جَدِيدٍ... لَكِنَّ شَيْئًا لَا يَتَغَيَّرُ.`
 - The word before every pause (`...` `،` `.` `؟`) ends on a sukun, as a narrator stops:
   `python tools/tashkeel.py <project> --waqf` does it (جَدِيدٍ → جَدِيدْ، نَتِيجَةٍ → نَتِيجَهْ،
   اسْتَمِرَّ → اسْتَمِرّ: shadda + sukun garbled the word; tanween fath stays: يَوْمًا).

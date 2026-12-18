@@ -134,8 +134,8 @@ def split_phrases(text: str, voice: dict) -> list[tuple[str, float]]:
     joined to the next phrase so they keep their intonation."""
     if not voice.get("split_phrases", True):
         return [(text, 0.0)]
-    comma, stop = float(voice.get("comma_pause", 0.3)), float(voice.get("sentence_pause", 0.5))
-    ell = float(voice.get("ellipsis_pause", 0.6))  # "..." = a deliberate, dramatic silence
+    comma, stop = float(voice.get("comma_pause", 0.2)), float(voice.get("sentence_pause", 0.35))
+    ell = float(voice.get("ellipsis_pause", 0.3))  # "..." = a deliberate silence, still short
     raw = [p.strip() for p in re.findall(r"[^.،,؟?!؛;:…]+[.،,؟?!؛;:…]*", text) if p.strip()]
     out: list[list] = []
     carry = ""
