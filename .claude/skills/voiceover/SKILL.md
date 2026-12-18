@@ -48,7 +48,7 @@ Measured on CPU, no GPU: ~40 s per sentence; on a Colab T4 expect a few seconds.
 | `cfg_weight` | 0.5 | **keep 0.5.** At 0.3 Chatterbox stops mid-phrase for 1–3 s at random (tested). Slow the voice with `tempo` instead |
 | `temperature` | 0.8 | lower = more stable, higher = more varied |
 | `seed` | 42 | same seed + text = same take; change it to get another take |
-| `comma_pause` / `sentence_pause` | 0.35 / 0.7 s | silence after `،` and after `.` `؟` `!` inside a scene |
+| `comma_pause` / `sentence_pause` / `ellipsis_pause` | 0.3 / 0.5 / 0.6 s | silence after `،`, after `.` `؟` `!`, and after `...` inside a scene |
 | `tempo` | 1.0 | 0.92 = slower, calmer narrator (pitch unchanged) |
 | `pitch_semitones` | 0 | −1.5 = a little deeper (formants kept, stays natural) |
 

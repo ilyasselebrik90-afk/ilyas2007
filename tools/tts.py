@@ -135,6 +135,7 @@ def split_phrases(text: str, voice: dict) -> list[tuple[str, float]]:
     if not voice.get("split_phrases", True):
         return [(text, 0.0)]
     comma, stop = float(voice.get("comma_pause", 0.3)), float(voice.get("sentence_pause", 0.5))
+    ell = float(voice.get("ellipsis_pause", 0.6))  # "..." = a deliberate, dramatic silence
     raw = [p.strip() for p in re.findall(r"[^.،,؟?!؛;:…]+[.،,؟?!؛;:…]*", text) if p.strip()]
     out: list[list] = []
     carry = ""
@@ -144,7 +145,7 @@ def split_phrases(text: str, voice: dict) -> list[tuple[str, float]]:
             carry = p
             continue
         carry = ""
-        pause = comma if p[-1] in "،,؛;:" else stop
+        pause = ell if p.endswith(("...", "…")) else comma if p[-1] in "،,؛;:" else stop
         out.append([p, pause])
     if carry:
         if out:

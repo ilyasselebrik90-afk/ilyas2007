@@ -7,6 +7,7 @@ mispronunciations: passive vs active (تُؤَجِّلُ / تُؤَجَّلُ), 
   python tools/tashkeel.py <project>            fill scenes[].tts_text from scenes[].narration
   python tools/tashkeel.py <project> --force    redo scenes that already have tts_text
   python tools/tashkeel.py --text "جملة"        just print the vocalized text
+  python tools/tashkeel.py <project> --waqf     stop on a sukun before every pause (من جديدْ... لكنَّ)
   python tools/tashkeel.py <project> --check    tts_text already written (by Claude): compare it
                                                 with the model and list every word they disagree on
 
@@ -135,6 +136,37 @@ def vocalize(text: str, mode: str = "partial") -> str:
     return "".join(parts)
 
 
+def stop_word(word: str) -> str:
+    """Waqf on one word: the narrator stops on a sukun. Final short vowel / tanween dam-kasr → sukun
+    (جَدِيدٍ → جَدِيدْ، يَتَغَيَّرُ → يَتَغَيَّرْ), shadda kept (اسْتَمِرَّ → اسْتَمِرّْ), taa marbuta read
+    as ه (نَتِيجَةٍ → نَتِيجَهْ), tanween fath kept as the long ā it becomes (يَوْمًا)."""
+    ls = letters(word)
+    idx = [i for i, (c, _) in enumerate(ls) if ARABIC_LETTER.match(c)]
+    if not idx:
+        return word
+    i = idx[-1]
+    c, m = ls[i]
+    keep = SHADDA if SHADDA in m else ""
+    if c == "\u0629":                       # ة (even with tanween fath: عَظِيمَةً → عَظِيمَهْ)
+        ls[i] = ["\u0647", keep + SUKUN]   # ه + sukun
+    elif TAN_FATH in m:
+        return word
+    elif c in "اىو" and not m:             # long vowel: nothing to stop on
+        return word
+    else:
+        ls[i] = [c, keep + SUKUN]
+    return "".join(a + b for a, b in ls)
+
+
+def waqf_text(text: str) -> str:
+    """Apply waqf to every word that ends a phrase (before … ... ، , . ؟ ! : ؛ and at the end)."""
+    parts, words = _split(text)
+    for n, i in enumerate(words):
+        if _pause_after(parts, words, n, i):
+            parts[i] = stop_word(parts[i])
+    return "".join(parts)
+
+
 def disagreements(mine: str) -> list[str]:
     """Letters where the script has a mark and the model puts a different one (sukun ignored)."""
     theirs = full(mine)
@@ -157,7 +189,12 @@ def main() -> None:
     ap.add_argument("--force", action="store_true", help="redo scenes that already have tts_text")
     ap.add_argument("--full", action="store_true", help="every mark (default: partial tashkeel, tested better)")
     ap.add_argument("--check", action="store_true", help="compare existing tts_text with the model, change nothing")
+    ap.add_argument("--waqf", action="store_true",
+                    help="stop on a sukun before every pause in tts_text (or --text); changes only those words")
     a = ap.parse_args()
+    if a.waqf and a.text:
+        print(waqf_text(a.text))
+        return
     if a.text:
         print(vocalize(a.text, "full" if a.full else "partial"))
         return
@@ -165,6 +202,15 @@ def main() -> None:
         ap.error("give a project or --text")
     d = project_dir(a.project)
     script = read_json(d / "script.json")
+    if a.waqf:
+        d = project_dir(a.project)
+        script = read_json(d / "script.json")
+        for sc in script["scenes"]:
+            if sc.get("tts_text"):
+                sc["tts_text"] = waqf_text(sc["tts_text"])
+        write_json(d / "script.json", script)
+        print("waqf applied to tts_text of every scene")
+        return
     if a.check:
         report = []
         for s in script["scenes"]:

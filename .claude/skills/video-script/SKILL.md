@@ -81,6 +81,15 @@ author**: in tests it wrote `تُؤجَّلُ` (is postponed) for `تُؤجِّ�
 right in one context and wrong in another. `python tools/tashkeel.py <project>` (no `--check`)
 writes a partial draft from the model when you want a starting point; review all of it.
 
+## Pauses and waqf (the user's rule, Dec 2026)
+Where the narration should breathe, there is **silence and a sukun**:
+- Mark dramatic pauses with `...` (→ `ellipsis_pause`, 0.6 s): `وَتُحَاوِلُ مِنْ جَدِيدٍ... لَكِنَّ شَيْئًا لَا يَتَغَيَّرُ.`
+- The word before every pause (`...` `،` `.` `؟`) ends on a sukun, as a narrator stops:
+  `python tools/tashkeel.py <project> --waqf` does it (جَدِيدٍ → جَدِيدْ، نَتِيجَةٍ → نَتِيجَهْ،
+  اسْتَمِرَّ → اسْتَمِرّْ; tanween fath stays: يَوْمًا).
+- If the user brings a vocalized script (e.g. from ChatGPT), use it as is, point out grammar
+  slips without changing them, then run `--waqf`.
+
 ## On-screen text
 3–6 words, the key idea, not a copy of the narration (captions already show that).
 
