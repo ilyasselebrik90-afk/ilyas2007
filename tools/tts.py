@@ -13,6 +13,8 @@ Options:
   --only s03,s05   regenerate just these scenes
   --force          ignore the cache
   --dry-run        only rebuild voiceover.wav + timeline.json from existing scene files
+  --no-verify      skip the Whisper check (by default each scene is transcribed and redone, up to
+                   3 tries, if >15% of its words don't match: needs requirements-optional.txt)
   --estimate       no server: silent placeholder audio timed at ~14 Arabic chars/s, so the video can
                    be built and storyboarded before the real voice exists (re-run without it later)
 """
@@ -84,6 +86,47 @@ def too_long(text: str, seconds: float) -> bool:
     return seconds > len(text) / SLOW_CPS * 1.6 + 1.0
 
 
+_whisper = None
+H_RE = re.compile("[\u064b-\u0652\u0670\u0640]")
+
+
+def _words(t: str) -> list[str]:
+    t = H_RE.sub("", t)
+    t = re.sub("[إأآ]", "ا", t).replace("ة", "ه").replace("ى", "ي")
+    return re.sub(r"[^\u0621-\u064a\w ]", " ", t).split()
+
+
+def _wer(ref: list[str], hyp: list[str]) -> float:
+    d = list(range(len(hyp) + 1))
+    for i, x in enumerate(ref, 1):
+        prev, d[0] = d[0], i
+        for j, y in enumerate(hyp, 1):
+            prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (x != y))
+    return d[-1] / max(len(ref), 1)
+
+
+def heard(path: Path, text: str, lang: str) -> float | None:
+    """Word error rate of a take, by Whisper (faster-whisper, optional). None = can't check."""
+    global _whisper
+    if _whisper is None:
+        try:
+            from faster_whisper import WhisperModel
+        except ImportError:
+            _whisper = False
+            print("   (pip install -r requirements-optional.txt to let Whisper check every take)")
+            return None
+        _whisper = WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3-turbo"), device="auto", compute_type="int8")
+    if _whisper is False:
+        return None
+    import subprocess
+
+    import numpy as np  # comes with faster-whisper
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                         capture_output=True, check=True).stdout  # our own decode: no PyAV version issues
+    segs, _ = _whisper.transcribe(np.frombuffer(pcm, np.float32), language=lang, beam_size=5)
+    return _wer(_words(text), _words(" ".join(x.text for x in segs)))
+
+
 def split_phrases(text: str, voice: dict) -> list[tuple[str, float]]:
     """Cut narration at its punctuation, like a narrator breathes: (phrase, pause after it).
     Short phrases sound better and Chatterbox rambles less on them. Single-word fragments are
@@ -120,6 +163,49 @@ def silence(folder: Path, sec: float) -> Path:
     return p
 
 
+def make_scene(client, sid: str, text: str, voice: dict, ref: Path | None, audio: Path, out: Path,
+               seed_shift: int = 0) -> None:
+    """Voice one scene phrase by phrase (retrying takes that run on), with pauses, into `out`."""
+    base_seed = int(voice.get("seed", 0))
+    pieces = []
+    for k, (phrase, pause) in enumerate(split_phrases(text, voice)):
+        best = None  # (seconds, file)
+        for take in range(3):
+            seed = base_seed + seed_shift + take if base_seed else 0
+            tmp = synth(client, phrase, voice, ref, seed=seed)
+            # 48 kHz mono 16-bit, trim the ends, cut pauses inside the phrase to 0.3 s
+            cand = audio / f"_{sid}_p{k}_take{take}.wav"
+            ffmpeg("-i", str(tmp), "-af",
+                   "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                   "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
+                   "silenceremove=stop_periods=-1:stop_duration=0.4:stop_threshold=-45dB:stop_silence=0.3",
+                   "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(cand))
+            sec = duration(cand)
+            if best is None or sec < best[0]:
+                best = (sec, cand)
+            if not too_long(phrase, sec):
+                break
+            print(f"   take {take + 1} of «{phrase[:30]}»: {sec:.1f}s, too long (Chatterbox kept talking), retrying")
+        pieces.append(best[1])
+        if pause > 0:
+            pieces.append(silence(audio / "_silence", pause))
+    lst = audio / f"_{sid}_parts.txt"
+    lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in pieces), encoding="utf-8")
+    tempo, semis = float(voice.get("tempo", 1.0)), float(voice.get("pitch_semitones", 0.0))
+    if tempo != 1.0 or semis != 0.0:  # slower / deeper delivery, formants kept so it stays natural
+        joined = audio / f"_{sid}_joined.wav"
+        ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c:a", "pcm_s16le", str(joined))
+        ffmpeg("-i", str(joined), "-af",
+               f"rubberband=tempo={tempo}:pitch={2 ** (semis / 12):.4f}:formant=preserved:pitchq=quality",
+               "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(out))
+        joined.unlink()
+    else:
+        ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c:a", "pcm_s16le", str(out))
+    lst.unlink()
+    for f in audio.glob(f"_{sid}_p*_take*.wav"):
+        f.unlink()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
@@ -127,6 +213,8 @@ def main() -> None:
     ap.add_argument("--only", help="comma-separated scene ids to regenerate")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-verify", dest="verify", action="store_false",
+                    help="don't let Whisper check each scene (on when faster-whisper is installed)")
     ap.add_argument("--estimate", action="store_true", help="silent placeholder timing, no server needed")
     ap.add_argument("--cps", type=float, default=14.0, help="--estimate: characters per second")
     a = ap.parse_args()
@@ -175,47 +263,22 @@ def main() -> None:
         for i, (s, h, out) in enumerate(todo, 1):
             print(f"[{i}/{len(todo)}] {s['id']}: {s['narration'][:60]}...")
             text = (s.get("tts_text") or s["narration"]).strip()
-            base_seed = int(voice.get("seed", 0))
-            pieces = []
-            for k, (phrase, pause) in enumerate(split_phrases(text, voice)):
-                best = None  # (seconds, file)
-                for take in range(3):
-                    seed = base_seed + take if base_seed else 0
-                    tmp = synth(client, phrase, voice, ref, seed=seed)
-                    # Normalise format: 48 kHz mono 16-bit, trim leading/trailing silence
-                    cand = audio / f"_{s['id']}_p{k}_take{take}.wav"
-                    # and shorten any pause inside the phrase to 0.3 s (Chatterbox sometimes stops mid-phrase)
-                    ffmpeg("-i", str(tmp), "-af",
-                           "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
-                           "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
-                           "silenceremove=stop_periods=-1:stop_duration=0.4:stop_threshold=-45dB:stop_silence=0.3",
-                           "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(cand))
-                    sec = duration(cand)
-                    if best is None or sec < best[0]:
-                        best = (sec, cand)
-                    if not too_long(phrase, sec):
-                        break
-                    print(f"   take {take + 1}: {sec:.1f}s is too long for «{phrase[:30]}» (Chatterbox kept talking), retrying")
-                else:
-                    print(f"   ⚠ {s['id']}: every take of «{phrase[:30]}» ran long; kept the shortest ({best[0]:.1f}s). "
-                          "Listen to it, or reword it / change the seed in script.json.")
-                pieces.append(best[1])
-                if pause > 0:
-                    pieces.append(silence(audio / "_silence", pause))
-            lst = audio / f"_{s['id']}_parts.txt"
-            lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in pieces), encoding="utf-8")
-            tempo, semis = float(voice.get("tempo", 1.0)), float(voice.get("pitch_semitones", 0.0))
-            if tempo != 1.0 or semis != 0.0:  # slower / deeper delivery, formants kept so it stays natural
-                joined = audio / f"_{s['id']}_joined.wav"
-                ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c:a", "pcm_s16le", str(joined))
-                ffmpeg("-i", str(joined), "-af",
-                       f"rubberband=tempo={tempo}:pitch={2 ** (semis / 12):.4f}:formant=preserved:pitchq=quality",
-                       "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(out))
-                joined.unlink()
+            best = None  # (wer, file)
+            for attempt in range(3 if a.verify else 1):
+                cand = audio / f"_{s['id']}_try{attempt}.wav"
+                make_scene(client, s["id"], text, voice, ref, audio, cand, seed_shift=attempt * 10)
+                # Whisper checks the whole scene (on 1-2 s phrases alone it is unreliable)
+                wer = heard(cand, text, voice.get("language_id", "ar")) if a.verify else None
+                if best is None or (wer or 0) < best[0]:
+                    best = (wer or 0, cand)
+                if wer is None or wer <= 0.15:
+                    break
+                print(f"   try {attempt + 1}: Whisper heard {wer:.0%} of the words wrong, redoing the scene")
             else:
-                ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c:a", "pcm_s16le", str(out))
-            lst.unlink()
-            for f in audio.glob(f"_{s['id']}_p*_take*.wav"):
+                print(f"   ⚠ {s['id']}: best take still has {best[0]:.0%} unclear words. Listen to it; "
+                      "reword / lighten the tashkeel of the bad word, or change voice.seed.")
+            shutil.move(str(best[1]), out)
+            for f in audio.glob(f"_{s['id']}_try*.wav"):
                 f.unlink()
             cache[s["id"]] = h
             cache_file.write_text(json.dumps(cache, indent=2))

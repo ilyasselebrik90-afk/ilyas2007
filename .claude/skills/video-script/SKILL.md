@@ -34,7 +34,8 @@ newsroom-stiff). Talk to the viewer directly (أنت، اسمعني، تخيّل
 
 ## Narration style (learned from a deep Arabic narrator reference, Dec 2026)
 What makes a narrator voice feel deep and moving is mostly the *writing and the pauses*:
-- **Short phrases**: ~6 words / ~3.5 s each, every one closed by punctuation. One breath, one image.
+- **Short phrases**: ~4–7 words / ~3.5 s each, every one closed by punctuation. One breath, one image.
+  Not shorter: 2-word phrases between commas (`الشجرةُ العظيمة،`) are the ones Chatterbox garbles.
 - **Slow**: the reference runs ~8 characters per second including pauses (Chatterbox alone ~13).
   Plan length with **≈ 9–10 chars/s** for calm/emotional types, 13–14 for fast explainers.
 - **Hook = a question to the viewer** (`هل تعلم…؟`, `هل فكّرت يومًا…؟`), then a pause.

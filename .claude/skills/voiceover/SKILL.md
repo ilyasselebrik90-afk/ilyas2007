@@ -24,6 +24,10 @@ python tools/tts.py <project> --force         # redo everything
 Output: `audio/sNN.wav`, `audio/voiceover.wav` (loudness-normalised, with pauses),
 `timeline.json` (start/end per scene: the video is timed from it).
 
+## Delivering audio to the user
+Always send the script with the audio: a file with the vocalized `tts_text`, scene by scene,
+so the user can read along while listening (they asked for this).
+
 ## 3. Listen / check
 Durations in `timeline.json` should be ≈ characters ÷ 14 s. A scene much longer than that
 usually means the model rambled or repeated: regenerate it with `--only` (change `seed`
@@ -56,6 +60,13 @@ Still higher and a bit less warm than a real deep voice: a recorded reference vo
 (see `voices/README.md`) is the next big step.
 
 ## Pronunciation
+**Whisper check (default when `requirements-optional.txt` is installed):** each finished scene is
+transcribed and redone (3 tries, new seeds) if more than 15 % of its words don't match. It checks
+whole scenes on purpose: on 1–2 s phrases alone Whisper is unreliable (it flagged good takes).
+First full test (script "البذرة", 9 scenes, 58 s): 3 scenes came out garbled before the check,
+all clean after it except one word per scene at most. Very short phrases (2 words: `الشجرةُ
+العظيمة،`) are where Chatterbox fails most: prefer phrases of 4+ words.
+
 `tts.py` speaks `tts_text` (partial tashkeel, see `video-script`) when a scene has it,
 else `narration`. Each phrase is a separate take, so a bad word costs one phrase to redo.
 Inside a phrase, pauses longer than 0.4 s are cut to 0.3 s.
