@@ -59,6 +59,18 @@ pauses (reference: 84 Hz, ~0.5 s pauses), clearer words than before (whisper con
 Still higher and a bit less warm than a real deep voice: a recorded reference voice
 (see `voices/README.md`) is the next big step.
 
+## Emotion
+A scene can override any voice setting: `"voice": {"exaggeration": 0.6}` inside the scene.
+Tested Dec 2026 (4 scenes, normal voice, exaggeration 0.5 / 0.8 / 1.1, Whisper + pitch analysis):
+- Higher exaggeration does **not** add the calm, moving emotion of a good narrator. It raises the
+  voice (median pitch 117 → 150 Hz, more excited) and breaks words: wrong words 13 % → 30 % → 38 %,
+  `اسمعني جيِّدًا` was unintelligible at 0.8 and 1.1.
+- Our pitch already moves more than the ElevenLabs narrator (6 vs 4.4 semitones spread): its
+  emotion comes from a controlled, warm delivery, not bigger swings.
+- So: keep exaggeration 0.45–0.6. Emotion comes from the **reference voice** (Chatterbox copies the
+  delivery of the clip it clones: record 10–15 s of the wanted emotion, with rights) and from the
+  writing (short phrases, questions, a turning point, pauses).
+
 ## Pronunciation
 **Whisper check (default when `requirements-optional.txt` is installed):** each finished scene is
 transcribed and redone (3 tries, new seeds) if more than 15 % of its words don't match. It checks

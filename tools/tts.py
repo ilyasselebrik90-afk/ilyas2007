@@ -248,7 +248,7 @@ def main() -> None:
 
     todo = []
     for s in scenes:
-        h = scene_hash(s, voice)
+        h = scene_hash(s, {**voice, **s.get("voice", {})})
         out = audio / f"{s['id']}.wav"
         stale = a.force or not out.exists() or cache.get(s["id"]) != h
         if (only and s["id"] in only) or (not only and stale):
@@ -273,7 +273,8 @@ def main() -> None:
             best = None  # (wer, file)
             for attempt in range(a.tries if a.verify else 1):
                 cand = audio / f"_{s['id']}_try{attempt}.wav"
-                make_scene(client, s["id"], text, voice, ref, audio, cand, seed_shift=attempt * 10)
+                sv = {**voice, **s.get("voice", {})}  # a scene can override the voice: its own emotion
+                make_scene(client, s["id"], text, sv, ref, audio, cand, seed_shift=attempt * 10)
                 # Whisper checks the whole scene (on 1-2 s phrases alone it is unreliable)
                 wer = heard(cand, text, voice.get("language_id", "ar")) if a.verify else None
                 if best is None or (wer or 0) < best[0]:
