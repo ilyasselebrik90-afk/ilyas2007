@@ -134,7 +134,7 @@ def split_phrases(text: str, voice: dict) -> list[tuple[str, float]]:
     joined to the next phrase so they keep their intonation."""
     if not voice.get("split_phrases", True):
         return [(text, 0.0)]
-    comma, stop = float(voice.get("comma_pause", 0.3)), float(voice.get("sentence_pause", 0.55))
+    comma, stop = float(voice.get("comma_pause", 0.3)), float(voice.get("sentence_pause", 0.5))
     raw = [p.strip() for p in re.findall(r"[^.،,؟?!؛;:…]+[.،,؟?!؛;:…]*", text) if p.strip()]
     out: list[list] = []
     carry = ""
@@ -174,12 +174,15 @@ def make_scene(client, sid: str, text: str, voice: dict, ref: Path | None, audio
         for take in range(3):
             seed = base_seed + seed_shift + take if base_seed else 0
             tmp = synth(client, phrase, voice, ref, seed=seed)
-            # 48 kHz mono 16-bit, trim the ends, cut pauses inside the phrase to 0.3 s
+            # 48 kHz mono 16-bit, trim the ends, and squeeze gaps between words (≥0.18 s under -45 dB) to 0.08 s: Chatterbox
+            # leaves 0.2-0.4 s holes mid-phrase that sound like stuttering. Real pauses are added
+            # after each phrase from its punctuation (comma_pause / sentence_pause). Shorter gaps
+            # (0.12 s) are left alone: squeezing them ate a weak consonant (جذر was heard جتر).
             cand = audio / f"_{sid}_p{k}_take{take}.wav"
             ffmpeg("-i", str(tmp), "-af",
-                   "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
-                   "silenceremove=start_periods=1:start_threshold=-50dB,areverse,"
-                   "silenceremove=stop_periods=-1:stop_duration=0.4:stop_threshold=-45dB:stop_silence=0.3",
+                   "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,"
+                   "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,"
+                   "silenceremove=stop_periods=-1:stop_duration=0.18:stop_threshold=-45dB:stop_silence=0.08",
                    "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le", str(cand))
             sec = duration(cand)
             if best is None or sec < best[0]:

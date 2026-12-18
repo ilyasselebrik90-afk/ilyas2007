@@ -72,7 +72,13 @@ all clean after it except one word per scene at most. Very short phrases (2 word
 
 `tts.py` speaks `tts_text` (partial tashkeel, see `video-script`) when a scene has it,
 else `narration`. Each phrase is a separate take, so a bad word costs one phrase to redo.
-Inside a phrase, pauses longer than 0.4 s are cut to 0.3 s.
+Silences (reviewed Dec 2026 on "البذرة"): Chatterbox leaves 0.2–0.4 s holes between words inside a
+phrase, which sound like stuttering. Each take's gaps of 0.18 s+ under -45 dB are squeezed to
+0.08 s; shorter ones stay (squeezing 0.12 s gaps ate a weak consonant: `جذر` → `جتر`). Real
+pauses come only from punctuation: `comma_pause` 0.3, `sentence_pause` 0.5, scene `pause_after`
+0.4–0.6 (0.7–0.8 before/after a turning point). Result: pauses mean 0.42 s / max 0.85 s, the
+deep-narrator reference had 0.47 / 0.86; silence fell from 33 % to 24 % of the audio, every word
+still heard right. Full-vowel the odd word Whisper keeps mishearing (`بِذْرَةً`، `جِذْرٌ`).
 
 ## 4. Captions
 ```bash
