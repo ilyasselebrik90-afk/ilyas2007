@@ -63,6 +63,37 @@ def connect(url: str):
                  "Is the Colab notebook still running? The gradio.live link changes every session.")
 
 
+# ---------- Emotions: script.json → scene "emotion": joy | anger | calm | sad | neutral ----------
+# Microsoft's Arabic voices have no emotion styles, so an emotion is speed + pitch + loudness
+# (tested Dec 2026 on Hamed: joy lifts pitch 137 → 165 Hz, anger +2.5 dB, calm −3.5 dB and slower).
+# Chatterbox gets a mild exaggeration change (above ~0.8 it breaks words). A scene's own "voice"
+# block still wins over the preset. For a real silence, give the scene before it pause_after 1.2-1.5.
+EMOTIONS = {
+    "microsoft": {
+        "joy": {"rate": "+14%", "pitch": "+25Hz", "volume": "+0%"},
+        "anger": {"rate": "+5%", "pitch": "+6Hz", "volume": "+35%"},
+        "calm": {"rate": "-28%", "pitch": "-15Hz", "volume": "-35%"},
+        "sad": {"rate": "-18%", "pitch": "-10Hz", "volume": "-20%"},
+        "neutral": {},
+    },
+    "chatterbox": {
+        "joy": {"exaggeration": 0.65, "temperature": 0.85},
+        "anger": {"exaggeration": 0.7},
+        "calm": {"exaggeration": 0.35, "tempo": 0.92},
+        "sad": {"exaggeration": 0.4, "tempo": 0.94},
+        "neutral": {},
+    },
+}
+
+
+def scene_voice(voice: dict, scene: dict) -> dict:
+    emo = (scene.get("emotion") or "neutral").strip().lower()
+    presets = EMOTIONS.get(voice.get("engine", "chatterbox"), {})
+    if emo not in presets:
+        print(f"   note: unknown emotion «{emo}» in {scene.get('id')}, use one of {sorted(presets)}")
+    return {**voice, **presets.get(emo, {}), **scene.get("voice", {})}
+
+
 # ---------- Microsoft neural voices (the free voices crikk.com and Edge "Read aloud" use) ----------
 MS_VOICE = "ar-SA-HamedNeural"
 
@@ -83,7 +114,7 @@ def ms_synth(text: str, voice: dict, out_mp3: Path, retries: int = 3) -> None:
             if hasattr(m, "SSL_CTX"):
                 m.SSL_CTX = ctx
     name = voice.get("voice_name") or MS_VOICE
-    kw = {"rate": voice.get("rate", "-8%"), "pitch": voice.get("pitch", "+0Hz")}
+    kw = {"rate": voice.get("rate", "-8%"), "pitch": voice.get("pitch", "+0Hz"), "volume": voice.get("volume", "+0%")}
     for attempt in range(1, retries + 1):
         try:
             asyncio.run(edge_tts.Communicate(text, name, **kw).save(str(out_mp3)))
@@ -313,7 +344,7 @@ def main() -> None:
 
     todo = []
     for s in scenes:
-        h = scene_hash(s, {**voice, **s.get("voice", {})})
+        h = scene_hash(s, scene_voice(voice, s))
         out = audio / f"{s['id']}.wav"
         stale = a.force or not out.exists() or cache.get(s["id"]) != h
         if (only and s["id"] in only) or (not only and stale):
@@ -341,7 +372,7 @@ def main() -> None:
             # Microsoft gives the same audio for the same text: one take, the check only reports
             for attempt in range(a.tries if a.verify and engine == "chatterbox" else 1):
                 cand = audio / f"_{s['id']}_try{attempt}.wav"
-                sv = {**voice, **s.get("voice", {})}  # a scene can override the voice: its own emotion
+                sv = scene_voice(voice, s)  # emotion preset + the scene's own voice overrides
                 if engine == "microsoft":
                     ms_scene(s["id"], text, sv, audio, cand)
                 else:
@@ -399,8 +430,8 @@ def main() -> None:
     ffmpeg("-f", "concat", "-safe", "0", "-i", str(lst), "-c:a", "pcm_s16le", str(raw))
     if a.estimate:
         shutil.copy(raw, audio / "voiceover.wav")
-    else:
-        ffmpeg("-i", str(raw), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", str(SR), "-ac", "1",
+    else:  # LRA 20: keep the loud (anger) and quiet (calm) scenes apart
+        ffmpeg("-i", str(raw), "-af", "loudnorm=I=-16:TP=-1.5:LRA=20", "-ar", str(SR), "-ac", "1",
                "-c:a", "pcm_s16le", str(audio / "voiceover.wav"))
     raw.unlink(missing_ok=True)
     total = round(duration(audio / "voiceover.wav"), 3)

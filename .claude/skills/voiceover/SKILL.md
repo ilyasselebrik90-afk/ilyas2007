@@ -93,6 +93,28 @@ Still higher and a bit less warm than a real deep voice: a recorded reference vo
 (see `voices/README.md`) is the next big step.
 
 ## Emotion
+**Per scene: `"emotion": "joy" | "anger" | "calm" | "sad" | "neutral"`** (default neutral). Presets in
+`tools/tts.py → EMOTIONS`:
+
+| emotion | Microsoft (Hamed) | Chatterbox |
+|---|---|---|
+| joy | rate +14%, pitch +25Hz | exaggeration 0.65 |
+| anger | rate +5%, pitch +6Hz, volume +35% | exaggeration 0.7 |
+| calm | rate −28%, pitch −15Hz, volume −35% | exaggeration 0.35, tempo 0.92 |
+| sad | rate −18%, pitch −10Hz, volume −20% | exaggeration 0.4, tempo 0.94 |
+
+- Microsoft's Arabic voices have **no emotion styles**: an emotion is speed + pitch + loudness, plus
+  the punctuation you write (`!`, `؟!`, `...`). It reads as livelier / harder / softer, not as real
+  shouting or laughing. Say so if the user wants more; a cloned emotional reference on Chatterbox
+  is the only way further.
+- **Silence** = a long `pause_after` (1.2–1.5 s) on the scene *before* the quiet one.
+- The final mix keeps the loud and quiet scenes apart (loudnorm LRA 20).
+- Tested Dec 2026 (Hamed): joy pitch 137 → 162–177 Hz, anger +2.5 dB, calm −3.5 dB; Whisper heard
+  the joy scenes perfectly; slow calm phrases sometimes get one word misheard («عمَّ الهدوء» →
+  «عمل هدوء»), listen before keeping.
+- A scene's own `"voice": {...}` still overrides the preset.
+
+### Chatterbox notes
 A scene can override any voice setting: `"voice": {"exaggeration": 0.6}` inside the scene.
 Tested Dec 2026 (4 scenes, normal voice, exaggeration 0.5 / 0.8 / 1.1, Whisper + pitch analysis):
 - Higher exaggeration does **not** add the calm, moving emotion of a good narrator. It raises the

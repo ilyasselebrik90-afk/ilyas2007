@@ -85,6 +85,7 @@ def main() -> None:
                 "id": "s01",
                 "narration": "",
                 "tts_text": "",
+                "emotion": "neutral",
                 "on_screen_text": "",
                 "visual": "",
                 "media": [],

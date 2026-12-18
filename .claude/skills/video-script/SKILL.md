@@ -19,7 +19,8 @@ Read the type skill first: it sets length, structure and tone.
   "scenes": [
     {"id": "s01", "narration": "…plain text (captions)…", "tts_text": "…same text with tashkeel (spoken)…",
      "on_screen_text": "…short title…",
-     "visual": "what we see (for you, the editor)", "media": ["clip.mp4"], "pause_after": 0.35}
+     "visual": "what we see (for you, the editor)", "media": ["clip.mp4"], "pause_after": 0.35,
+     "emotion": "neutral"}   # joy | anger | calm | sad | neutral (see voiceover → Emotion)
   ]
 }
 ```
